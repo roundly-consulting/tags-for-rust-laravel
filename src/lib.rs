@@ -45,6 +45,8 @@ pub use config::TagsConfig;
 pub use contract::TagsApi;
 pub use doctor::Doctor;
 pub use enums::{FindingSeverity, TagChildren, TagOperation, TypeSource};
+/// Re-exported for the enums' `label()` and `options()`, so hosts need no enums line.
+pub use enums_for_rust_laravel::Helpers;
 pub use error::{Message, TagsError};
 pub use fake::{Outcome, RecordedTagOperation, TagsFake};
 pub use filter::TagsFilter;
@@ -55,6 +57,8 @@ pub use keys::{TagId, TagKey};
 pub use manager::TagsManager;
 pub use models::{Tag, TagFactory, TagLock, TagLockFactory, Tagging};
 pub use names::{normalize as normalize_name, slugify};
+/// Re-exported for your own [`TagsGate`] (`#[async_trait] impl TagsGate for …`).
+pub use package_toolkit_for_rust_laravel::async_trait;
 /// The scope and taggable references (re-exported from the toolkit).
 pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 pub use provider::TagsServiceProvider;
@@ -71,13 +75,10 @@ pub const NAMESPACE: &str = "tags";
 ///
 /// # Errors
 ///
-/// Outside an application, or before the provider registered the API.
+/// [`TagsError::Framework`] holding the toolkit's
+/// [`NoApplication`](package_toolkit_for_rust_laravel::app::NoApplication) outside a running
+/// application (never a panic), or the container's error before the provider registered the API.
 pub async fn tags() -> Result<Tags, TagsError> {
-    if laravel::context::Context::current().is_none() {
-        return Err(TagsError::Framework(laravel::Error::msg(
-            "tags() needs the running application: a request, a command, a job or `Application::scope`",
-        )));
-    }
-    let api = laravel::resolve::<dyn TagsApi>().await?;
+    let api = package_toolkit_for_rust_laravel::app::resolve::<dyn TagsApi>().await?;
     Ok(Tags::new(api.into()))
 }
