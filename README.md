@@ -33,10 +33,10 @@ cargo add tags-for-rust-laravel
 cargo add translatable-for-rust-laravel
 cargo add sluggable-for-rust-laravel
 cargo add query-builder-for-rust-laravel
-cargo add package-toolkit-for-rust-laravel   # async_trait, for your own TagsGate
 ```
 
-Your app adds the translatable, sluggable and query-builder providers before the tags one. The
+Your app adds the translatable, sluggable and query-builder providers before the tags one;
+`async_trait`, for your own `TagsGate`, is re-exported at the crate root. The
 crate's `sqlite`, `postgres` and `mysql` features are for its standalone builds, tests and
 docs.rs only: your app's own `laravel-rust` driver feature (`database-postgres`, `database-mysql`
 or `database-sqlite`) completes the build.
