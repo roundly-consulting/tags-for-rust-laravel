@@ -286,5 +286,6 @@ async fn still_attached(taggable: &TaggableRef, tags: Vec<Tag>) -> Result<Vec<Ta
         .lock_for_update()
         .pluck("tag_id")
         .await?;
+    let carried: std::collections::HashSet<TagId> = carried.into_iter().collect();
     Ok(tags.into_iter().filter(|tag| carried.contains(&tag.id)).collect())
 }

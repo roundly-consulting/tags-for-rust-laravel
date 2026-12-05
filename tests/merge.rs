@@ -309,3 +309,37 @@ async fn concurrent_merges_lose_nothing(app: Application) -> laravel::Result<()>
     assert_eq!(common::fresh(survivor).await?.usage_count, 10);
     Ok(())
 }
+
+/// `count` taggings of `tag` on notes `first..first + count` (the notes need not exist).
+async fn bulk_tag(tag: &Tag, first: i64, count: i64) -> laravel::Result<()> {
+    let mut rows = Vec::new();
+    for id in first..first + count {
+        rows.push(values! { tag_id: tag.id, taggable_type: "Note", taggable_id: id, type: "tag" });
+        if rows.len() == 500 {
+            db::table("taggables").insert(std::mem::take(&mut rows)).await?;
+        }
+    }
+    if !rows.is_empty() {
+        db::table("taggables").insert(rows).await?;
+    }
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn merging_popular_tags_stays_linear(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let tag = plain().await?;
+    let from = tag.make("From").create().await?;
+    let into = tag.make("Into").create().await?;
+    bulk_tag(&from, 1, 25_000).await?;
+    bulk_tag(&into, 20_001, 25_000).await?;
+    let started = std::time::Instant::now();
+    tag.merge(&from, &into, TagChildren::Refuse).await?;
+    let took = started.elapsed();
+    assert!(took < std::time::Duration::from_secs(8), "the merge took {took:?}");
+    assert_eq!(
+        db::table("taggables").filter(col("tag_id").eq(into.id)).count().await?,
+        45_000
+    );
+    Ok(())
+}

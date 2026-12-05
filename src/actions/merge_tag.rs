@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use laravel::db::{self, col, values};
@@ -35,10 +36,12 @@ async fn tagged(tag: &Tag, locked: bool) -> Result<Vec<(String, i64)>, TagsError
         .filter(col("tag_id").eq(tag.id));
     let query = if locked { query.lock_for_update() } else { query };
     let rows: Vec<Row> = query.get().await?;
-    let mut records: Vec<(String, i64)> = Vec::new();
+    // Hashed: a popular tag has tens of thousands of taggings, checked while rows are locked.
+    let mut seen = HashSet::with_capacity(rows.len());
+    let mut records: Vec<(String, i64)> = Vec::with_capacity(rows.len());
     for row in rows {
         let record = (row.taggable_type, row.taggable_id);
-        if !records.contains(&record) {
+        if seen.insert(record.clone()) {
             records.push(record);
         }
     }
@@ -121,6 +124,7 @@ impl MergeTag {
                     }
                 }
                 let moving = tagged(&source, true).await?;
+                let first: HashSet<&(String, i64)> = first.iter().collect();
                 let rest: Vec<(String, i64)> = moving
                     .iter()
                     .filter(|record| !first.contains(record))
@@ -128,7 +132,9 @@ impl MergeTag {
                     .collect();
                 taggings::lock_taggables(&rest).await?;
                 let carried = tagged(&target, true).await?;
-                let duplicates: Vec<&(String, i64)> = moving.iter().filter(|record| carried.contains(record)).collect();
+                let carried_set: HashSet<&(String, i64)> = carried.iter().collect();
+                let duplicates: Vec<&(String, i64)> =
+                    moving.iter().filter(|record| carried_set.contains(record)).collect();
                 let mut deduplicated = 0;
                 let mut morphs: Vec<&str> = Vec::new();
                 for (morph, _) in &duplicates {
