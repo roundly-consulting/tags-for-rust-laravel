@@ -47,6 +47,7 @@ pub struct Team {
     pub name: String,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
+    pub deleted_at: Option<Timestamp>,
 }
 
 #[model(table = "articles", morph = "Article")]

@@ -19,6 +19,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.id();
             table.string("name");
             table.timestamps();
+            table.soft_deletes();
         })
         .await?;
     tx.schema()

@@ -22,7 +22,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 pub use access::TagsGate;
-pub use resources::SCOPE_ROLE;
+pub use resources::{SCOPE_ROLE, TagNodeResource, TagResource, TagSummaryResource, TagTypeResource};
 
 use crate::config::TagsConfig;
 use crate::data::{Localized, TagData, TagInput, UpdateTagData};
@@ -38,7 +38,7 @@ use crate::support::{lookup, scope_key};
 use crate::types::{TagType, TagTypeRegistry, is_valid_name};
 use access::Access;
 use input::{Input, Validated};
-use resources::{Render, TagNodeResource, TagTypeResource};
+use resources::Render;
 
 /// Mounts the API's routes on `route` (no prefix, no middleware). The provider mounts them under
 /// `TAGS_ROUTES_PREFIX` when `TAGS_ROUTES` is on; with
@@ -96,8 +96,8 @@ pub(crate) fn register(app: &mut Registrar, config: &TagsConfig) {
         app.routing().web(move |route| {
             route
                 .prefix(&prefix)
-                .middleware(Throttle::per_minute(rate).bucket("tags-api"))
                 .middleware(Authenticate)
+                .middleware(Throttle::per_minute(rate).bucket("tags-api"))
                 .group(routes);
         });
     } else {
@@ -120,8 +120,10 @@ pub(crate) fn register_via<G: RequestGuard>(app: &mut Registrar, config: &TagsCo
     app.routing().routes(move |route| {
         route
             .prefix(&prefix)
-            .middleware(Throttle::per_minute(rate).bucket("tags-api"))
+            // Authenticate first (the PHP order `auth`, `throttle:tags-api`): the throttle keys by
+            // the user the guard found, and a guest gets its 401 without spending a bucket.
             .middleware(Authenticate::via::<G>())
+            .middleware(Throttle::per_minute(rate).bucket("tags-api"))
             .group(routes);
     });
 }
@@ -185,13 +187,22 @@ fn forbidden() -> Failure {
 
 /// The query string's flat parameters (`?scope=team:1&tree=1`); the body's values win over them,
 /// as PHP's `$request->input()` merges them. Bracketed keys (`filter[…]`, `sort`) belong to the
-/// query builder.
+/// query builder. Each value is trimmed and a blank one is null, as Laravel's `TrimStrings` and
+/// `ConvertEmptyStringsToNull` middleware leave them.
 fn query_values(request: &Request) -> Map<String, Value> {
     let raw = request.uri().query().unwrap_or_default();
     form_urlencoded::parse(raw.as_bytes())
         .take(MAX_QUERY_VARS)
         .filter(|(key, _)| !key.contains('['))
-        .map(|(key, value)| (key.into_owned(), Value::String(value.into_owned())))
+        .map(|(key, value)| {
+            let value = value.trim();
+            let value = if value.is_empty() {
+                Value::Null
+            } else {
+                Value::String(value.to_owned())
+            };
+            (key.into_owned(), value)
+        })
         .collect()
 }
 
@@ -739,7 +750,9 @@ async fn popular_tags_call(request: &Request, name: &str) -> Outcome {
                 morph: model.morph.clone(),
                 table: model.table.clone(),
                 key: model.key.clone(),
-                condition: Some(laravel::db::all(Vec::<laravel::db::Condition>::new())),
+                // PHP counts through the class's own query, so its global scopes apply: here the
+                // soft deletes (a host's other scopes can't, see the docs).
+                condition: Some(model.visible()),
             })
         }
         None => None,

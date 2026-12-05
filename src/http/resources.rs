@@ -35,17 +35,24 @@ fn translations(map: Option<&Translations>) -> Value {
 
 /// `TagTypeResource`.
 #[derive(Debug, Serialize)]
-pub(crate) struct TagTypeResource {
-    name: String,
-    label: String,
-    hierarchical: bool,
-    max_depth: Option<i64>,
-    max: Option<i64>,
-    curated: bool,
+pub struct TagTypeResource {
+    /// The `name` field.
+    pub name: String,
+    /// The `label` field.
+    pub label: String,
+    /// The `hierarchical` field.
+    pub hierarchical: bool,
+    /// The `max_depth` field.
+    pub max_depth: Option<i64>,
+    /// The `max` field.
+    pub max: Option<i64>,
+    /// The `curated` field.
+    pub curated: bool,
 }
 
 impl TagTypeResource {
-    pub(crate) fn of(tag_type: &TagType) -> Self {
+    /// The resource of `tag_type`.
+    pub fn of(tag_type: &TagType) -> Self {
         Self {
             name: tag_type.name.clone(),
             label: tag_type.label(),
@@ -59,19 +66,27 @@ impl TagTypeResource {
 
 /// `TagSummaryResource`.
 #[derive(Debug, Serialize)]
-pub(crate) struct TagSummaryResource {
-    id: TagId,
+pub struct TagSummaryResource {
+    /// The `id` field.
+    pub id: TagId,
+    /// The `type` field.
     #[serde(rename = "type")]
-    tag_type: String,
-    name: Option<String>,
-    slug: Option<String>,
-    color: Option<String>,
-    icon: Option<String>,
-    depth: i64,
+    pub tag_type: String,
+    /// The `name` field.
+    pub name: Option<String>,
+    /// The `slug` field.
+    pub slug: Option<String>,
+    /// The `color` field.
+    pub color: Option<String>,
+    /// The `icon` field.
+    pub icon: Option<String>,
+    /// The `depth` field.
+    pub depth: i64,
 }
 
 impl TagSummaryResource {
-    pub(crate) fn of(tag: &Tag) -> Self {
+    /// The resource of `tag`.
+    pub fn of(tag: &Tag) -> Self {
         Self {
             id: tag.id,
             tag_type: tag.tag_type.clone(),
@@ -86,16 +101,21 @@ impl TagSummaryResource {
 
 /// `TagNodeResource`.
 #[derive(Debug, Serialize)]
-pub(crate) struct TagNodeResource {
+pub struct TagNodeResource {
+    /// The summary fields, flattened.
     #[serde(flatten)]
-    summary: TagSummaryResource,
-    parent_id: Option<TagId>,
-    position: i64,
-    children: Vec<TagNodeResource>,
+    pub summary: TagSummaryResource,
+    /// The `parent_id` field.
+    pub parent_id: Option<TagId>,
+    /// The `position` field.
+    pub position: i64,
+    /// The `children` field.
+    pub children: Vec<TagNodeResource>,
 }
 
 impl TagNodeResource {
-    pub(crate) fn of(node: &TagNode) -> Self {
+    /// The resource of `node` and its children.
+    pub fn of(node: &TagNode) -> Self {
         Self {
             summary: TagSummaryResource::of(&node.tag),
             parent_id: node.tag.parent_id,
@@ -105,31 +125,49 @@ impl TagNodeResource {
     }
 }
 
-/// `TagResource`.
+/// `TagResource`: built by the JSON API, which knows the request (whether its user manages the
+/// tag, the scope it asked for).
 #[derive(Debug, Serialize)]
-pub(crate) struct TagResource {
-    id: TagId,
+pub struct TagResource {
+    /// The `id` field.
+    pub id: TagId,
+    /// The `type` field.
     #[serde(rename = "type")]
-    tag_type: String,
-    name: Option<String>,
-    slug: Option<String>,
-    description: Option<String>,
-    color: Option<String>,
-    icon: Option<String>,
-    parent_id: Option<TagId>,
-    depth: i64,
-    position: i64,
+    pub tag_type: String,
+    /// The `name` field.
+    pub name: Option<String>,
+    /// The `slug` field.
+    pub slug: Option<String>,
+    /// The `description` field.
+    pub description: Option<String>,
+    /// The `color` field.
+    pub color: Option<String>,
+    /// The `icon` field.
+    pub icon: Option<String>,
+    /// The `parent_id` field.
+    pub parent_id: Option<TagId>,
+    /// The `depth` field.
+    pub depth: i64,
+    /// The `position` field.
+    pub position: i64,
+    /// The `usage_count` field.
     #[serde(skip_serializing_if = "Option::is_none")]
-    usage_count: Option<i64>,
-    scope: Option<Value>,
+    pub usage_count: Option<i64>,
+    /// The `scope` field.
+    pub scope: Option<Value>,
+    /// The `ancestors` field.
     #[serde(skip_serializing_if = "Option::is_none")]
-    ancestors: Option<Vec<TagSummaryResource>>,
+    pub ancestors: Option<Vec<TagSummaryResource>>,
+    /// The `translations` field.
     #[serde(skip_serializing_if = "Option::is_none")]
-    translations: Option<Value>,
+    pub translations: Option<Value>,
+    /// The `deleted_at` field.
     #[serde(skip_serializing_if = "Option::is_none")]
-    deleted_at: Option<String>,
-    created_at: Option<String>,
-    updated_at: Option<String>,
+    pub deleted_at: Option<String>,
+    /// The `created_at` field.
+    pub created_at: Option<String>,
+    /// The `updated_at` field.
+    pub updated_at: Option<String>,
 }
 
 /// What a response shares with its resources (the PHP request attributes `tags.request_scope`

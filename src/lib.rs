@@ -55,8 +55,10 @@ pub use keys::{TagId, TagKey};
 pub use manager::TagsManager;
 pub use models::{Tag, TagFactory, TagLock, TagLockFactory, Tagging};
 pub use names::{normalize as normalize_name, slugify};
+/// The scope and taggable references (re-exported from the toolkit).
+pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 pub use provider::TagsServiceProvider;
-pub use queries::PopularOn;
+pub use queries::{PopularOn, PopularTag};
 pub use rule::TagsRule;
 pub use scopes::{HostColumns, TagFilter};
 pub use support::{path, scope_key};

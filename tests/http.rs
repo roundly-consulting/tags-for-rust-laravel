@@ -556,3 +556,106 @@ async fn a_request_guard_protects_the_api(app: Application) -> laravel::Result<(
         .assert_status(201);
     Ok(())
 }
+
+fn with_request_guard_throttled() -> Application {
+    common::configure_with(
+        common::provider().guard::<HeaderKeys>(),
+        &[("TAGS_ROUTES_RATE_LIMIT", "2")],
+    )
+    .create()
+}
+
+#[laravel::test(app = with_request_guard_throttled)]
+async fn a_request_guard_throttles_per_user_after_authenticating(app: Application) -> laravel::Result<()> {
+    app.swap_as(Arc::new(HeaderKeys));
+    common::gates(&app);
+    world().await?;
+    let first = common::user(true).await?;
+    let second = common::user(true).await?;
+    // Guests are refused before they can spend anyone's budget.
+    for _ in 0..3 {
+        app.get("/api/tag-types")
+            .header("accept", "application/json")
+            .await
+            .assert_status(401);
+    }
+    // One bucket per user, not one per address.
+    for user in [&first, &second] {
+        for _ in 0..2 {
+            app.get("/api/tag-types")
+                .header("accept", "application/json")
+                .header("x-user", user.id.to_string())
+                .await
+                .assert_status(200);
+        }
+    }
+    app.get("/api/tag-types")
+        .header("accept", "application/json")
+        .header("x-user", first.id.to_string())
+        .await
+        .assert_status(429);
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn a_trashed_scope_owner_is_unknown_to_the_api(app: Application) -> laravel::Result<()> {
+    common::gates(&app);
+    let world = world().await?;
+    let admin = common::user(true).await?;
+    let acme = world.acme.id;
+    laravel::db::table("teams")
+        .filter(laravel::db::col("id").eq(acme))
+        .update(laravel::db::values! { deleted_at: laravel::now().timestamp() })
+        .await?;
+    let (status, body) = get(&app, &admin, &format!("/api/tags/label?scope=team:{acme}")).await;
+    assert_eq!((status, body["code"].as_str()), (422, Some("unknown_alias")), "{body}");
+    let (_, body) = get(&app, &admin, "/api/tags/label").await;
+    let rows = body["data"].as_array().cloned().unwrap_or_default();
+    assert!(
+        rows.iter().all(|row| row["scope"]["id"] != json!(acme)),
+        "a trashed owner still renders: {body}"
+    );
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn popular_on_a_taggable_skips_its_trashed_records(app: Application) -> laravel::Result<()> {
+    common::gates(&app);
+    let tags = tags().await?;
+    tags.define("label", |rules| rules)?;
+    let admin = common::user(true).await?;
+    let kept = common::article("Kept").await?;
+    let gone = common::article("Gone").await?;
+    tags_for_rust_laravel::Taggable::attach_tags(&kept, ["shown"], Some("label")).await?;
+    tags_for_rust_laravel::Taggable::attach_tags(&gone, ["hidden"], Some("label")).await?;
+    laravel::db::table("articles")
+        .filter(laravel::db::col("id").eq(gone.id))
+        .update(laravel::db::values! { deleted_at: laravel::now().timestamp() })
+        .await?;
+    let (status, body) = get(&app, &admin, "/api/tags/label/popular?on=article").await;
+    assert_eq!(status, 200, "{body}");
+    let slugs: Vec<&str> = body["data"].as_array().map_or_else(Vec::new, |rows| {
+        rows.iter().filter_map(|row| row["slug"].as_str()).collect()
+    });
+    assert_eq!(slugs, ["shown"], "{body}");
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn blank_query_values_count_as_missing(app: Application) -> laravel::Result<()> {
+    common::gates(&app);
+    world().await?;
+    let admin = common::user(true).await?;
+    for uri in [
+        "/api/tags/label/popular?limit=",
+        "/api/tags/label?per_page=&q=",
+        "/api/tags/label/suggest?q=pri&limit=",
+        "/api/tags/label?scope=",
+    ] {
+        let (status, body) = get(&app, &admin, uri).await;
+        assert_eq!(status, 200, "{uri}: {body}");
+    }
+    let (status, body) = get(&app, &admin, "/api/tags/label?scope=%20team:1%20").await;
+    assert_eq!(status, 200, "{body}");
+    Ok(())
+}

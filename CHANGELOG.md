@@ -6,12 +6,36 @@ All notable changes to `tags-for-rust-laravel` are documented in this file. The 
 
 ## Unreleased
 
+### Fixed
+
+- A reparented subtree (a delete with `TagChildren::Reparent` under a trashed grandparent) keeps
+  its relative depths.
+- `with_descendants` and the scope subqueries skip trashed descendants; popular `on` a model and
+  the API skip trashed host rows and trashed scope owners.
+- The JSON API authenticates before it throttles, so a request guard's user gets the per-user
+  limit; blank query values count as missing.
+- Merging and deleting popular tags stays linear (sets instead of list scans).
+- Tagging an unregistered model is refused (`UnregisteredModel`).
+- A host listener failing after the commit no longer fails a stored write: it is reported.
+- The type messages name the Rust API (`tags().extend()`, `TAGS_OVERRIDES`).
+
+### Added
+
+- `tags:indexes [--dry-run]` creates a later locale's slug index; the doctor points at it.
+- `Tag::of_type`, `within`, `global`, `roots`, `descendants_of` and `ordered`, the PHP scopes.
+- `popular_with_counts` (`PopularTag`), public HTTP resource structs, and `ModelRef`/`RefKey`
+  re-exports.
+
+### Changed
+
+- `TagFactory::within` returns a `Result` instead of panicking on a key that isn't an integer.
+
 ### Added
 
 - The Laravel Rust twin of `tags-for-laravel` 2.2.0: tag types (config, code and per-model
   overrides), translatable names and descriptions, per-locale slugs, colours and positions.
 - Hierarchies with materialised paths: create under a parent, move, reorder, delete with
-  `TagChildren` (refuse, promote, cascade), restore, and merge (`Tags::type()->merge()` as
+  `TagChildren` (refuse, reparent, delete), restore, and merge (`Tags::type()->merge()` as
   `tag_type(..)?.merge(..)`, with the `TagMerged` event), safe under concurrency.
 - Tagging for any `Taggable` host model: attach, detach, sync, clear, per-type limits, tenant
   scopes, the `scopes::any/all/none` conditions and the query-builder `TagsFilter`.

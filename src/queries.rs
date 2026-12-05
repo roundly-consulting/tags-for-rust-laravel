@@ -7,6 +7,7 @@ use translatable_for_rust_laravel::data::TranslationSearch;
 use crate::config::TagsConfig;
 use crate::data::TagNode;
 use crate::error::TagsError;
+use crate::keys::TagId;
 use crate::models::Tag;
 use crate::names;
 use crate::support::{path, tree_lock};
@@ -34,17 +35,14 @@ pub(crate) async fn tree(
 
 /// Assembles `tags` (ordered by depth, position, key) into nodes.
 pub(crate) fn forest(tags: &[Tag], root: Option<&Tag>) -> Vec<TagNode> {
-    let keys: Vec<String> = tags.iter().map(Tag::key_text).collect();
-    let mut children: Vec<(String, Vec<&Tag>)> = Vec::new();
+    let keys: std::collections::HashSet<String> = tags.iter().map(Tag::key_text).collect();
+    let mut children: std::collections::HashMap<String, Vec<&Tag>> = std::collections::HashMap::new();
     let mut tops: Vec<&Tag> = Vec::new();
     for tag in tags {
         let is_root = root.is_some_and(|root| root.id == tag.id);
         match tag.parent_text() {
             Some(parent) if keys.contains(&parent) && !is_root => {
-                match children.iter_mut().find(|(key, _)| *key == parent) {
-                    Some((_, list)) => list.push(tag),
-                    None => children.push((parent, vec![tag])),
-                }
+                children.entry(parent).or_default().push(tag);
             }
             _ if root.is_none() || is_root => tops.push(tag),
             _ => {}
@@ -53,12 +51,10 @@ pub(crate) fn forest(tags: &[Tag], root: Option<&Tag>) -> Vec<TagNode> {
     tops.into_iter().map(|tag| node(tag, &children)).collect()
 }
 
-fn node(tag: &Tag, children: &[(String, Vec<&Tag>)]) -> TagNode {
-    let key = tag.key_text();
+fn node(tag: &Tag, children: &std::collections::HashMap<String, Vec<&Tag>>) -> TagNode {
     let kids = children
-        .iter()
-        .find(|(parent, _)| *parent == key)
-        .map_or_default(|(_, list)| list.iter().map(|child| node(child, children)).collect());
+        .get(&tag.key_text())
+        .map_or_default(|list| list.iter().map(|child| node(child, children)).collect());
     TagNode {
         tag: tag.clone(),
         children: kids,
@@ -129,6 +125,71 @@ impl PopularOn {
     }
 }
 
+/// A popular tag with its live count on a taggable (the PHP `popular(on:)` result's
+/// `taggables_count`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PopularTag {
+    /// The tag.
+    pub tag: Tag,
+    /// How many of the taggable's counted records carry it.
+    pub taggables_count: i64,
+}
+
+/// [`popular`] `on` a taggable, with each tag's count.
+pub(crate) async fn popular_with_counts(
+    tag_type: &TagType,
+    scope_keys: &[String],
+    limit: Option<i64>,
+    on: &PopularOn,
+) -> Result<Vec<PopularTag>, TagsError> {
+    #[derive(db::FromRow)]
+    struct Count {
+        tag_id: TagId,
+        taggables_count: i64,
+    }
+    let tags = popular(tag_type, scope_keys, limit, Some(on)).await?;
+    if tags.is_empty() {
+        return Ok(Vec::new());
+    }
+    let counts: Vec<Count> = db::table("taggables")
+        .select([
+            db::raw!("taggables.tag_id as tag_id"),
+            db::raw!("count(*) as taggables_count"),
+        ])
+        .filter(col("taggables.tag_id").is_in(tags.iter().map(|tag| tag.id).collect::<Vec<_>>()))
+        .filter(on_taggables(on))
+        .group_by(["taggables.tag_id"])
+        .get()
+        .await?;
+    let counts: std::collections::HashMap<TagId, i64> = counts
+        .into_iter()
+        .map(|row| (row.tag_id, row.taggables_count))
+        .collect();
+    Ok(tags
+        .into_iter()
+        .map(|tag| PopularTag {
+            taggables_count: counts.get(&tag.id).copied().unwrap_or(0),
+            tag,
+        })
+        .collect())
+}
+
+/// The taggings `on` counts: its morph, and its records matching its condition.
+fn on_taggables(on: &PopularOn) -> Condition {
+    let morph = col("taggables.taggable_type").eq(on.morph.as_str());
+    match &on.condition {
+        Some(condition) => {
+            morph
+                & col("taggables.taggable_id").is_in(
+                    db::table(on.table.as_str())
+                        .select([format!("{}.{}", on.table, on.key)])
+                        .filter(condition.clone()),
+                )
+        }
+        None => morph,
+    }
+}
+
 /// The most used live tags (the PHP `PopularTags`): by `usage_count`, or, `on` a taggable, by how
 /// many of its records carry them. Ties go to the lower key.
 pub(crate) async fn popular(
@@ -159,14 +220,7 @@ pub(crate) async fn popular(
     let taggings = || {
         db::table("taggables")
             .filter(col("taggables.tag_id").eq(col("tags.id")))
-            .filter(col("taggables.taggable_type").eq(on.morph.as_str()))
-            .filter(on.condition.clone().map(|condition| {
-                col("taggables.taggable_id").is_in(
-                    db::table(on.table.as_str())
-                        .select([format!("{}.{}", on.table, on.key)])
-                        .filter(condition),
-                )
-            }))
+            .filter(on_taggables(on))
     };
     let count = taggings().select([db::raw!("count(*)")]);
     Ok(query

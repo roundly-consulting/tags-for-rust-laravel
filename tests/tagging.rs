@@ -319,3 +319,55 @@ async fn usage_counts_follow_every_write_and_hard_deletes(app: Application) -> l
     assert_eq!(handle.model().reference, ModelRef::of(&article));
     Ok(())
 }
+
+fn without_notes() -> laravel::Application {
+    common::configure_with(
+        tags_for_rust_laravel::TagsServiceProvider::new()
+            .taggable::<Article>("article")
+            .scope::<common::Team>("team"),
+        &[],
+    )
+    .create()
+}
+
+#[laravel::test(app = without_notes)]
+async fn an_unregistered_model_cannot_be_tagged(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let note = create!(Note { body: "Unregistered" }).await?;
+    let error = tags().await?.for_model(&note).unwrap_err();
+    assert!(
+        matches!(error, tags_for_rust_laravel::TagsError::UnregisteredModel(_)),
+        "{error}"
+    );
+    let error = note.attach_tags(["x"], None).await.unwrap_err();
+    assert!(
+        matches!(error, tags_for_rust_laravel::TagsError::UnregisteredModel(_)),
+        "{error}"
+    );
+    assert_eq!(db::table("taggables").count().await?, 0);
+    Ok(())
+}
+
+async fn failing_listener(
+    _event: laravel::event::Event<tags_for_rust_laravel::events::TagCreated>,
+) -> laravel::Result<()> {
+    Err(laravel::Error::msg("host listener failed"))
+}
+
+fn failing_host_listener() -> laravel::Application {
+    common::configure()
+        .with_events(|events, _| {
+            events.listen(failing_listener);
+        })
+        .create()
+}
+
+#[laravel::test(app = failing_host_listener)]
+async fn a_listener_failing_after_the_commit_never_fails_a_stored_write(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let tags = tags().await?;
+    let created = tags.tag_type("tag")?.make("Stored").create().await?;
+    assert_eq!(created.slug_text().as_deref(), Some("stored"));
+    assert_eq!(Tag::query().count().await?, 1);
+    Ok(())
+}

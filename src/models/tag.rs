@@ -119,6 +119,53 @@ impl Tag {
         col("tags.deleted_at").is_not_null()
     }
 
+    /// The tags of the type `name` (the PHP `ofType` scope).
+    pub fn of_type(name: &str) -> Condition {
+        col("tags.type").eq(name)
+    }
+
+    /// The tags of `scope`, plus the global ones unless `include_global` is false; `None` means
+    /// global tags only (the PHP `within` scope).
+    ///
+    /// # Errors
+    ///
+    /// [`TagsError::KeyTypeMismatch`] when the scope's key isn't an integer.
+    pub fn within(scope: Option<&ModelRef>, include_global: bool) -> Result<Condition, TagsError> {
+        let keys = match scope {
+            None => vec![scope_key::GLOBAL.to_owned()],
+            Some(scope) if include_global => vec![scope_key::of(Some(scope))?, scope_key::GLOBAL.to_owned()],
+            Some(scope) => vec![scope_key::of(Some(scope))?],
+        };
+        Ok(col("tags.scope_key").is_in(keys))
+    }
+
+    /// The global tags (the PHP `global` scope).
+    pub fn global() -> Condition {
+        col("tags.scope_key").eq(scope_key::GLOBAL)
+    }
+
+    /// The roots of their trees (the PHP `roots` scope).
+    pub fn roots() -> Condition {
+        col("tags.parent_id").is_null()
+    }
+
+    /// Every tag below `tag` in its tree, and `tag` itself with `include_self` (the PHP
+    /// `descendantsOf` scope). Trashed rows included: add [`Tag::live`] for the live ones.
+    pub fn descendants_of(tag: &Tag, include_self: bool) -> Condition {
+        let below = crate::support::tree_lock::descendants_of(tag);
+        if include_self {
+            below | (col("tags.type").eq(tag.tag_type.as_str()) & Self::id.eq(tag.id))
+        } else {
+            below
+        }
+    }
+
+    /// `query` ordered by position, then key: the order of siblings and of a flat list (the PHP
+    /// `ordered` scope).
+    pub fn ordered(query: laravel::db::Builder<Self>) -> laravel::db::Builder<Self> {
+        query.order_by(Self::position).order_by(Self::id)
+    }
+
     /// Whether the tag is deleted.
     pub fn trashed(&self) -> bool {
         self.deleted_at.is_some()
@@ -318,20 +365,22 @@ impl TagFactory {
 
     /// Scoped to `scope`, or global for `None` (the PHP `within`).
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// When the reference has a key that isn't an integer (the scope columns hold integers).
-    #[must_use]
-    pub fn within(self, scope: Option<&ModelRef>) -> Self {
-        let columns = scope.map(|scope| {
-            let id = scope_key::integer_key(&scope.id)
-                .unwrap_or_else(|| panic!("a tag scope key is an integer, not [{}]", scope.id));
-            (scope.kind.clone(), id)
-        });
-        self.state(move |tag, _| match &columns {
+    /// [`TagsError::KeyTypeMismatch`] when the reference has a key that isn't an integer (the
+    /// scope columns hold integers).
+    pub fn within(self, scope: Option<&ModelRef>) -> Result<Self, TagsError> {
+        let columns = match scope {
+            Some(scope) => {
+                let id = scope_key::integer_key(&scope.id).ok_or_else(|| TagsError::key_type_mismatch(&scope.kind))?;
+                Some((scope.kind.clone(), id))
+            }
+            None => None,
+        };
+        Ok(self.state(move |tag, _| match &columns {
             Some((kind, id)) => tag.scope_type(Some(kind.clone())).scope_id(Some(*id)),
             None => tag.scope_type(None::<String>).scope_id(None::<i64>),
-        })
+        }))
     }
 
     /// A child of `parent`: same type and scope, the path and depth below it (the PHP `under`).

@@ -16,7 +16,7 @@ use crate::hosts::{Taggable, TaggableRef};
 use crate::keys::{self, TagKey};
 use crate::models::Tag;
 use crate::names;
-use crate::queries::{self, PopularOn};
+use crate::queries::{self, PopularOn, PopularTag};
 use crate::support::drafts::ensure_parent;
 use crate::support::{lookup, scope_key, taggings};
 use crate::types::{TagType, TagTypeBuilder, TagTypeRegistry};
@@ -124,13 +124,22 @@ impl Tags {
     ///
     /// # Errors
     ///
-    /// A key that isn't an integer.
+    /// A key that isn't an integer, or [`TagsError::UnregisteredModel`] when `M` isn't registered
+    /// with `TagsServiceProvider::taggable::<M>()`: its hard deletes would leave taggings behind.
     pub fn for_model<M>(&self, model: &M) -> Result<TaggableTags, TagsError>
     where
         M: Taggable,
         M::Key: Into<RefKey>,
     {
-        Ok(self.for_taggable(TaggableRef::of(model)?))
+        self.for_registered(TaggableRef::of(model)?)
+    }
+
+    /// The handle on a registered record's tags.
+    pub(crate) fn for_registered(&self, taggable: TaggableRef) -> Result<TaggableTags, TagsError> {
+        if self.registry().hosts().taggable_by_morph(taggable.morph()).is_none() {
+            return Err(TagsError::UnregisteredModel(taggable.model.clone()));
+        }
+        Ok(self.for_taggable(taggable))
     }
 
     /// The handle on a record's tags, from its reference.
@@ -504,6 +513,12 @@ impl TypeTags {
             .order_by(Tag::id)
             .get()
             .await?)
+    }
+
+    /// The most used tags `on` a taggable, each with its live count there (the PHP
+    /// `popular(on:)`'s `taggables_count`).
+    pub async fn popular_with_counts(&self, limit: Option<i64>, on: &PopularOn) -> Result<Vec<PopularTag>, TagsError> {
+        queries::popular_with_counts(&self.tag_type, &self.read_scope_keys()?, limit, on).await
     }
 
     /// The forest, or the subtree of `root`.

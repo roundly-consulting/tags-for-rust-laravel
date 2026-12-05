@@ -246,3 +246,111 @@ async fn the_rule_checks_tag_input(app: Application) -> laravel::Result<()> {
     assert!(TagsRule::of("label").check(&json!([{"nested": true}])).await?.is_some());
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn popular_on_a_taggable_reports_each_tags_count(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let tag = tags().await?.tag_type("tag")?;
+    for body in ["x", "y"] {
+        create!(Note { body: body })
+            .await?
+            .attach_tags(["d", "e"], None)
+            .await?;
+    }
+    create!(Note { body: "z" }).await?.attach_tags("d", None).await?;
+    let counted = tag.popular_with_counts(None, &PopularOn::of::<Note>()).await?;
+    let pairs: Vec<(String, i64)> = counted
+        .iter()
+        .map(|popular| (popular.tag.slug_text().unwrap_or_default(), popular.taggables_count))
+        .collect();
+    assert_eq!(pairs, [("d".to_owned(), 3), ("e".to_owned(), 2)]);
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn the_php_tag_scopes_are_conditions(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let tags = common::define_types().await?;
+    let genre = tags.tag_type("genre")?;
+    let music = genre.make("Music").create().await?;
+    let jazz = genre.make("Jazz").under(Some(&music)).create().await?;
+    genre.make("Bebop").under(Some(&jazz)).create().await?;
+    let team = common::team("Acme").await?;
+    tags.tag_type("label")?
+        .within(Some(&common::team_ref(&team)), true)
+        .make("Ours")
+        .create()
+        .await?;
+    let slugs = |found: Vec<tags_for_rust_laravel::Tag>| common::slugs(&found);
+    assert_eq!(
+        slugs(
+            tags_for_rust_laravel::Tag::query()
+                .filter(tags_for_rust_laravel::Tag::of_type("genre"))
+                .filter(tags_for_rust_laravel::Tag::roots())
+                .get()
+                .await?
+        ),
+        ["music"]
+    );
+    assert_eq!(
+        slugs(
+            tags_for_rust_laravel::Tag::query()
+                .filter(tags_for_rust_laravel::Tag::descendants_of(&music, false))
+                .order_by(tags_for_rust_laravel::Tag::id)
+                .get()
+                .await?
+        ),
+        ["jazz", "bebop"]
+    );
+    assert_eq!(
+        tags_for_rust_laravel::Tag::query()
+            .filter(tags_for_rust_laravel::Tag::descendants_of(&music, true))
+            .count()
+            .await?,
+        3
+    );
+    assert_eq!(
+        slugs(
+            tags_for_rust_laravel::Tag::query()
+                .filter(tags_for_rust_laravel::Tag::of_type("label"))
+                .filter(tags_for_rust_laravel::Tag::global())
+                .get()
+                .await?
+        ),
+        [] as [&str; 0]
+    );
+    let team_ref = common::team_ref(&team);
+    assert_eq!(
+        tags_for_rust_laravel::Tag::query()
+            .filter(tags_for_rust_laravel::Tag::within(Some(&team_ref), false)?)
+            .count()
+            .await?,
+        1
+    );
+    assert_eq!(
+        tags_for_rust_laravel::Tag::query()
+            .filter(tags_for_rust_laravel::Tag::within(None, true)?)
+            .count()
+            .await?,
+        3
+    );
+    assert_eq!(
+        slugs(
+            tags_for_rust_laravel::Tag::ordered(
+                tags_for_rust_laravel::Tag::query().filter(tags_for_rust_laravel::Tag::of_type("genre"))
+            )
+            .get()
+            .await?
+        ),
+        ["music", "jazz", "bebop"]
+    );
+    Ok(())
+}
+
+#[test]
+fn the_factory_refuses_a_scope_key_that_is_not_an_integer() {
+    use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+    let scope = ModelRef::new("team", RefKey::String("not-a-number".to_owned()));
+    assert!(tags_for_rust_laravel::Tag::factory().within(Some(&scope)).is_err());
+    assert!(tags_for_rust_laravel::Tag::factory().within(None).is_ok());
+}

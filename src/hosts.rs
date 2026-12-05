@@ -44,7 +44,7 @@ where
     /// The record's tags handle (`tags().await?.for_model(self)`).
     fn tags(&self) -> impl Future<Output = Result<TaggableTags, TagsError>> + Send {
         let taggable = TaggableRef::of(self);
-        async move { Ok(crate::tags().await?.for_taggable(taggable?)) }
+        async move { crate::tags().await?.for_registered(taggable?) }
     }
 
     /// The record's live tags, ordered by position then key.
@@ -227,6 +227,9 @@ pub(crate) struct HostModel {
     pub key_kind: &'static str,
     /// The model's connection (`None`: the default).
     pub connection: Option<&'static str>,
+    /// Whether the model has a `deleted_at` column: its trashed rows are hidden, as PHP's
+    /// `SoftDeletes` global scope hides them.
+    pub soft_deletes: bool,
 }
 
 /// The key type's kind, as `tags.key_type` names it.
@@ -266,6 +269,7 @@ impl HostModel {
             loader: None,
             key_kind: key_kind::<M::Key>(),
             connection: M::META.connection,
+            soft_deletes: M::META.columns.iter().any(|field| field.name == "deleted_at"),
         }
     }
 
@@ -289,10 +293,21 @@ impl HostModel {
         }
     }
 
-    /// Whether a row with `id` exists.
+    /// The rows the host can see: not trashed, when the model soft deletes (the part of PHP's
+    /// global scopes Laravel Rust can know; a host's own scopes, such as tenancy, can't apply).
+    pub(crate) fn visible(&self) -> db::Condition {
+        if self.soft_deletes {
+            col(format!("{}.deleted_at", self.table)).is_null()
+        } else {
+            db::all(Vec::<db::Condition>::new())
+        }
+    }
+
+    /// Whether a visible row with `id` exists (PHP's `find()`, which applies `SoftDeletes`).
     pub(crate) async fn exists(&self, id: i64) -> laravel::Result<bool> {
         db::table(self.table.as_str())
-            .filter(col(self.key.as_str()).eq(id))
+            .filter(col(format!("{}.{}", self.table, self.key)).eq(id))
+            .filter(self.visible())
             .exists()
             .await
     }

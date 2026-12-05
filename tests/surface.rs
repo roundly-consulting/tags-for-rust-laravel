@@ -65,9 +65,9 @@ async fn factories_build_valid_rows(app: Application) -> laravel::Result<()> {
     assert_eq!(jazz.parent_text(), Some(music.key_text()));
     assert_eq!(jazz.ancestor_keys(), [music.key_text()]);
     assert_eq!(jazz.depth, 2);
-    let scoped = Tag::factory().within(Some(&common::team_ref(&team))).create().await?;
+    let scoped = Tag::factory().within(Some(&common::team_ref(&team)))?.create().await?;
     assert_eq!(scoped.scope(), Some(ModelRef::new("Team", team.id)));
-    let global = Tag::factory().within(None).create().await?;
+    let global = Tag::factory().within(None)?.create().await?;
     assert_eq!(global.scope(), None);
     let gone = Tag::factory().trashed().create().await?;
     assert!(gone.trashed());
