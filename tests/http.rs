@@ -644,7 +644,7 @@ async fn popular_on_a_taggable_skips_its_trashed_records(app: Application) -> la
 #[laravel::test(app = common::create)]
 async fn blank_query_values_count_as_missing(app: Application) -> laravel::Result<()> {
     common::gates(&app);
-    world().await?;
+    let world = world().await?;
     let admin = common::user(true).await?;
     for uri in [
         "/api/tags/label/popular?limit=",
@@ -655,7 +655,9 @@ async fn blank_query_values_count_as_missing(app: Application) -> laravel::Resul
         let (status, body) = get(&app, &admin, uri).await;
         assert_eq!(status, 200, "{uri}: {body}");
     }
-    let (status, body) = get(&app, &admin, "/api/tags/label?scope=%20team:1%20").await;
+    // The id the database gave the team (sequences aren't reset between tests off SQLite).
+    let padded = format!("/api/tags/label?scope=%20team:{}%20", world.acme.id);
+    let (status, body) = get(&app, &admin, &padded).await;
     assert_eq!(status, 200, "{body}");
     Ok(())
 }
