@@ -1,39 +1,81 @@
-//! Package Template for Laravel Rust.
+//! Typed tags for Laravel Rust, the twin of `tags-for-laravel`: tag types with rules, per-locale
+//! names and slugs, trees, scopes, merges, a recording fake and an opt-in JSON API.
 //!
 //! The public API comes in three layers that run the same code:
 //!
-//! - [`package_template()`]: the facade stand-in, resolving the [`PackageTemplateApi`] contract
-//!   from the container (a test can swap in [`PackageTemplateFake`]);
-//! - [`PackageTemplateManager`]: the contract's implementation, for dependency injection;
+//! - [`tags()`]: the facade stand-in, a [`Tags`] handle over the [`TagsApi`] contract in the
+//!   container (a test can swap in [`TagsFake`]);
+//! - [`TagsManager`]: the contract's implementation, for dependency injection;
 //! - [`actions`]: the use cases themselves.
 //!
-//! Register [`PackageTemplateServiceProvider`] in your application:
+//! Register [`TagsServiceProvider`] with your taggable models:
 //!
 //! ```ignore
 //! Application::configure().with_providers(|providers| {
-//!     providers.add(package_template_for_rust_laravel::PackageTemplateServiceProvider);
+//!     providers.add(TagsServiceProvider::new().taggable::<Article>("article"));
 //! });
 //! ```
 
-use laravel::container::Inject;
-
 pub mod actions;
+mod commands;
 mod config;
 mod contract;
+pub mod data;
+mod doctor;
+mod enums;
+mod error;
+pub mod events;
 mod fake;
+mod filter;
+mod handle;
+mod hosts;
+pub mod http;
+mod keys;
 mod manager;
+mod models;
+mod names;
 mod provider;
+mod queries;
+mod rule;
+pub mod scopes;
+mod support;
+mod types;
 
-pub use config::PackageTemplateConfig;
-pub use contract::PackageTemplateApi;
-pub use fake::PackageTemplateFake;
-pub use manager::PackageTemplateManager;
-pub use provider::PackageTemplateServiceProvider;
+pub use config::TagsConfig;
+pub use contract::TagsApi;
+pub use doctor::Doctor;
+pub use enums::{FindingSeverity, TagChildren, TagOperation, TypeSource};
+pub use error::{Message, TagsError};
+pub use fake::{Outcome, RecordedTagOperation, TagsFake};
+pub use filter::TagsFilter;
+pub use handle::{TagBuilder, TagEditor, TaggableTags, Tags, TypeTags};
+pub use hosts::{Taggable, TaggableRef};
+pub use http::TagsGate;
+pub use keys::{TagId, TagKey};
+pub use manager::TagsManager;
+pub use models::{Tag, TagFactory, TagLock, TagLockFactory, Tagging};
+pub use names::{normalize as normalize_name, slugify};
+pub use provider::TagsServiceProvider;
+pub use queries::PopularOn;
+pub use rule::TagsRule;
+pub use scopes::{HostColumns, TagFilter};
+pub use support::{path, scope_key};
+pub use types::{Label, TagType, TagTypeBuilder, TagTypeRegistry};
 
-/// The translation namespace: `package-template::messages.greeting`.
-pub const NAMESPACE: &str = "package-template";
+/// The translation namespace: `tags::messages.not_found`.
+pub const NAMESPACE: &str = "tags";
 
 /// The package's API, as registered in the container: the manager, or a fake in tests.
-pub async fn package_template() -> laravel::Result<Inject<dyn PackageTemplateApi>> {
-    laravel::resolve::<dyn PackageTemplateApi>().await
+///
+/// # Errors
+///
+/// Outside an application, or before the provider registered the API.
+pub async fn tags() -> Result<Tags, TagsError> {
+    if laravel::context::Context::current().is_none() {
+        return Err(TagsError::Framework(laravel::Error::msg(
+            "tags() needs the running application: a request, a command, a job or `Application::scope`",
+        )));
+    }
+    let api = laravel::resolve::<dyn TagsApi>().await?;
+    Ok(Tags::new(api.into()))
 }

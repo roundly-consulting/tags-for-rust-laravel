@@ -1,0 +1,798 @@
+{
+    "names": [
+        {
+            "input": "Rock",
+            "normalized": {
+                "value": "Rock"
+            },
+            "slugs": {
+                "en": "rock",
+                "sk": "rock",
+                "de": "rock"
+            },
+            "map": {
+                "value": {
+                    "en": "Rock"
+                }
+            }
+        },
+        {
+            "input": "  Rock  ",
+            "normalized": {
+                "value": "Rock"
+            },
+            "slugs": {
+                "en": "rock",
+                "sk": "rock",
+                "de": "rock"
+            },
+            "map": {
+                "value": {
+                    "en": "Rock"
+                }
+            }
+        },
+        {
+            "input": "Rock​n­Roll",
+            "normalized": {
+                "value": "RocknRoll"
+            },
+            "slugs": {
+                "en": "rocknroll",
+                "sk": "rocknroll",
+                "de": "rocknroll"
+            },
+            "map": {
+                "value": {
+                    "en": "RocknRoll"
+                }
+            }
+        },
+        {
+            "input": "a\tb\nc",
+            "normalized": {
+                "value": "a b c"
+            },
+            "slugs": {
+                "en": "a-b-c",
+                "sk": "a-b-c",
+                "de": "a-b-c"
+            },
+            "map": {
+                "value": {
+                    "en": "a b c"
+                }
+            }
+        },
+        {
+            "input": "a\u0007b",
+            "normalized": {
+                "value": "a b"
+            },
+            "slugs": {
+                "en": "ab",
+                "sk": "ab",
+                "de": "ab"
+            },
+            "map": {
+                "value": {
+                    "en": "a b"
+                }
+            }
+        },
+        {
+            "input": "C++",
+            "normalized": {
+                "value": "C++"
+            },
+            "slugs": {
+                "en": "c-plus-plus",
+                "sk": "c-plus-plus",
+                "de": "c-plus-plus"
+            },
+            "map": {
+                "value": {
+                    "en": "C++"
+                }
+            }
+        },
+        {
+            "input": "C#",
+            "normalized": {
+                "value": "C#"
+            },
+            "slugs": {
+                "en": "c-sharp",
+                "sk": "c-sharp",
+                "de": "c-sharp"
+            },
+            "map": {
+                "value": {
+                    "en": "C#"
+                }
+            }
+        },
+        {
+            "input": "R&B",
+            "normalized": {
+                "value": "R&B"
+            },
+            "slugs": {
+                "en": "r-and-b",
+                "sk": "r-and-b",
+                "de": "r-and-b"
+            },
+            "map": {
+                "value": {
+                    "en": "R&B"
+                }
+            }
+        },
+        {
+            "input": "@home",
+            "normalized": {
+                "value": "@home"
+            },
+            "slugs": {
+                "en": "at-home",
+                "sk": "at-home",
+                "de": "at-home"
+            },
+            "map": {
+                "value": {
+                    "en": "@home"
+                }
+            }
+        },
+        {
+            "input": "Žáner hudby",
+            "normalized": {
+                "value": "Žáner hudby"
+            },
+            "slugs": {
+                "en": "zaner-hudby",
+                "sk": "zaner-hudby",
+                "de": "zaner-hudby"
+            },
+            "map": {
+                "value": {
+                    "en": "Žáner hudby"
+                }
+            }
+        },
+        {
+            "input": "Straße",
+            "normalized": {
+                "value": "Straße"
+            },
+            "slugs": {
+                "en": "strasse",
+                "sk": "strasse",
+                "de": "strasse"
+            },
+            "map": {
+                "value": {
+                    "en": "Straße"
+                }
+            }
+        },
+        {
+            "input": "Öl & Äpfel",
+            "normalized": {
+                "value": "Öl & Äpfel"
+            },
+            "slugs": {
+                "en": "ol-and-apfel",
+                "sk": "ol-and-apfel",
+                "de": "oel-and-aepfel"
+            },
+            "map": {
+                "value": {
+                    "en": "Öl & Äpfel"
+                }
+            }
+        },
+        {
+            "input": "Ελληνικά",
+            "normalized": {
+                "value": "Ελληνικά"
+            },
+            "slugs": {
+                "en": "ellinika",
+                "sk": "ellinika",
+                "de": "ellinika"
+            },
+            "map": {
+                "value": {
+                    "en": "Ελληνικά"
+                }
+            }
+        },
+        {
+            "input": "Москва",
+            "normalized": {
+                "value": "Москва"
+            },
+            "slugs": {
+                "en": "moskva",
+                "sk": "moskva",
+                "de": "moskva"
+            },
+            "map": {
+                "value": {
+                    "en": "Москва"
+                }
+            }
+        },
+        {
+            "input": "日本語",
+            "normalized": {
+                "value": "日本語"
+            },
+            "slugs": {
+                "en": "",
+                "sk": "",
+                "de": ""
+            },
+            "map": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "   ",
+            "normalized": {
+                "error": "invalid_tag"
+            },
+            "slugs": {
+                "en": "",
+                "sk": "",
+                "de": ""
+            },
+            "map": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "",
+            "normalized": {
+                "error": "invalid_tag"
+            },
+            "slugs": {
+                "en": "",
+                "sk": "",
+                "de": ""
+            },
+            "map": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "normalized": {
+                "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "slugs": {
+                "en": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "sk": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "de": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "map": {
+                "value": {
+                    "en": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                }
+            }
+        },
+        {
+            "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "normalized": {
+                "error": "invalid_tag"
+            },
+            "slugs": {
+                "en": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "sk": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "de": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "map": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "rock & roll",
+            "normalized": {
+                "value": "rock & roll"
+            },
+            "slugs": {
+                "en": "rock-and-roll",
+                "sk": "rock-and-roll",
+                "de": "rock-and-roll"
+            },
+            "map": {
+                "value": {
+                    "en": "rock & roll"
+                }
+            }
+        },
+        {
+            "input": "a--b",
+            "normalized": {
+                "value": "a--b"
+            },
+            "slugs": {
+                "en": "a-b",
+                "sk": "a-b",
+                "de": "a-b"
+            },
+            "map": {
+                "value": {
+                    "en": "a--b"
+                }
+            }
+        },
+        {
+            "input": "emoji 🎸 tag",
+            "normalized": {
+                "value": "emoji 🎸 tag"
+            },
+            "slugs": {
+                "en": "emoji-tag",
+                "sk": "emoji-tag",
+                "de": "emoji-tag"
+            },
+            "map": {
+                "value": {
+                    "en": "emoji 🎸 tag"
+                }
+            }
+        },
+        {
+            "input": "İstanbul",
+            "normalized": {
+                "value": "İstanbul"
+            },
+            "slugs": {
+                "en": "istanbul",
+                "sk": "istanbul",
+                "de": "istanbul"
+            },
+            "map": {
+                "value": {
+                    "en": "İstanbul"
+                }
+            }
+        },
+        {
+            "input": "Ærøskøbing",
+            "normalized": {
+                "value": "Ærøskøbing"
+            },
+            "slugs": {
+                "en": "aeroskobing",
+                "sk": "aeroskobing",
+                "de": "aeroskobing"
+            },
+            "map": {
+                "value": {
+                    "en": "Ærøskøbing"
+                }
+            }
+        },
+        {
+            "input": "-._~",
+            "normalized": {
+                "value": "-._~"
+            },
+            "slugs": {
+                "en": "",
+                "sk": "",
+                "de": ""
+            },
+            "map": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": " nbsp ",
+            "normalized": {
+                "value": "nbsp"
+            },
+            "slugs": {
+                "en": "nbsp",
+                "sk": "nbsp",
+                "de": "nbsp"
+            },
+            "map": {
+                "value": {
+                    "en": "nbsp"
+                }
+            }
+        },
+        {
+            "input": "Ünïcödé",
+            "normalized": {
+                "value": "Ünïcödé"
+            },
+            "slugs": {
+                "en": "unicode",
+                "sk": "unicode",
+                "de": "uenicoede"
+            },
+            "map": {
+                "value": {
+                    "en": "Ünïcödé"
+                }
+            }
+        },
+        {
+            "input": "100%",
+            "normalized": {
+                "value": "100%"
+            },
+            "slugs": {
+                "en": "100",
+                "sk": "100",
+                "de": "100"
+            },
+            "map": {
+                "value": {
+                    "en": "100%"
+                }
+            }
+        },
+        {
+            "input": "snake_case",
+            "normalized": {
+                "value": "snake_case"
+            },
+            "slugs": {
+                "en": "snake-case",
+                "sk": "snake-case",
+                "de": "snake-case"
+            },
+            "map": {
+                "value": {
+                    "en": "snake_case"
+                }
+            }
+        },
+        {
+            "input": "dot.ted",
+            "normalized": {
+                "value": "dot.ted"
+            },
+            "slugs": {
+                "en": "dotted",
+                "sk": "dotted",
+                "de": "dotted"
+            },
+            "map": {
+                "value": {
+                    "en": "dot.ted"
+                }
+            }
+        },
+        {
+            "input": "﻿bom",
+            "normalized": {
+                "value": "bom"
+            },
+            "slugs": {
+                "en": "bom",
+                "sk": "bom",
+                "de": "bom"
+            },
+            "map": {
+                "value": {
+                    "en": "bom"
+                }
+            }
+        }
+    ],
+    "maps": [
+        {
+            "input": {
+                "en": "Jazz",
+                "sk": "Džez"
+            },
+            "map": {
+                "value": {
+                    "en": "Jazz",
+                    "sk": "Džez"
+                }
+            }
+        },
+        {
+            "input": {
+                "sk": "Hudba",
+                "en": "Music"
+            },
+            "map": {
+                "value": {
+                    "sk": "Hudba",
+                    "en": "Music"
+                }
+            }
+        },
+        {
+            "input": {
+                "en": "  ",
+                "sk": "Len SK"
+            },
+            "map": {
+                "value": {
+                    "sk": "Len SK"
+                }
+            }
+        },
+        {
+            "input": {
+                "en": "Ok",
+                "fr": "Non"
+            },
+            "map": {
+                "value": {
+                    "en": "Ok"
+                }
+            }
+        },
+        {
+            "input": {
+                "en": "+++"
+            },
+            "map": {
+                "value": {
+                    "en": "+++"
+                }
+            }
+        },
+        {
+            "input": {
+                "en": ""
+            },
+            "map": {
+                "error": "invalid_tag"
+            }
+        }
+    ],
+    "colors": [
+        {
+            "input": "#ABCDEF",
+            "color": {
+                "value": "#abcdef"
+            }
+        },
+        {
+            "input": "#abcdef",
+            "color": {
+                "value": "#abcdef"
+            }
+        },
+        {
+            "input": "abcdef",
+            "color": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "#abc",
+            "color": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "#12345g",
+            "color": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "red",
+            "color": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "#abcdef\n",
+            "color": {
+                "error": "invalid_tag"
+            }
+        }
+    ],
+    "icons": [
+        {
+            "input": "star",
+            "icon": {
+                "value": "star"
+            }
+        },
+        {
+            "input": "fa-solid",
+            "icon": {
+                "value": "fa-solid"
+            }
+        },
+        {
+            "input": "fa star",
+            "icon": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "<b>",
+            "icon": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+            "icon": {
+                "value": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+            }
+        },
+        {
+            "input": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+            "icon": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "tab\t",
+            "icon": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "🎸",
+            "icon": {
+                "value": "🎸"
+            }
+        },
+        {
+            "input": "",
+            "icon": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "quo\"te",
+            "icon": {
+                "error": "invalid_tag"
+            }
+        }
+    ],
+    "descriptions": [
+        {
+            "input": "Plain",
+            "description": {
+                "value": {
+                    "en": "Plain"
+                }
+            }
+        },
+        {
+            "input": "<b>bold</b>",
+            "description": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "a < b",
+            "description": {
+                "value": {
+                    "en": "a < b"
+                }
+            }
+        },
+        {
+            "input": "line\nbreak\ttab",
+            "description": {
+                "value": {
+                    "en": "line\nbreak\ttab"
+                }
+            }
+        },
+        {
+            "input": "bell\u0007",
+            "description": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "<!-- c -->",
+            "description": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": "<?php",
+            "description": {
+                "value": {
+                    "en": "<?php"
+                }
+            }
+        },
+        {
+            "input": "   ",
+            "description": {
+                "value": []
+            }
+        },
+        {
+            "input": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "description": {
+                "error": "invalid_tag"
+            }
+        }
+    ],
+    "slugs": [
+        {
+            "input": {
+                "en": "rock"
+            },
+            "slug": {
+                "value": {
+                    "en": "rock"
+                }
+            }
+        },
+        {
+            "input": {
+                "en": "Rock"
+            },
+            "slug": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": {
+                "en": "rock-n-roll"
+            },
+            "slug": {
+                "value": {
+                    "en": "rock-n-roll"
+                }
+            }
+        },
+        {
+            "input": {
+                "en": "rock--roll"
+            },
+            "slug": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": {
+                "en": ""
+            },
+            "slug": {
+                "error": "invalid_tag"
+            }
+        },
+        {
+            "input": {
+                "sk": "zaner"
+            },
+            "slug": {
+                "value": {
+                    "sk": "zaner"
+                }
+            }
+        },
+        {
+            "input": {
+                "xx": "nope"
+            },
+            "slug": {
+                "value": []
+            }
+        },
+        {
+            "input": "plain",
+            "slug": {
+                "value": {
+                    "en": "plain"
+                }
+            }
+        }
+    ]
+}

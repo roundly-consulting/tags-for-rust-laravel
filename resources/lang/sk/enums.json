@@ -1,0 +1,31 @@
+{
+    "tag_children": {
+        "refuse": "Odmietnuť, kým má potomkov",
+        "reparent": "Presunúť potomkov k rodičovi",
+        "delete": "Vymazať celý podstrom"
+    },
+    "tag_operation": {
+        "attach": "Pridanie štítkov",
+        "detach": "Odobratie štítkov",
+        "sync": "Synchronizácia štítkov",
+        "clear": "Vymazanie štítkov",
+        "create_tag": "Vytvorenie štítka",
+        "find_or_create_tag": "Nájdenie alebo vytvorenie štítka",
+        "update_tag": "Úprava štítka",
+        "move_tag": "Presun štítka",
+        "reorder_tags": "Zmena poradia štítkov",
+        "delete_tag": "Vymazanie štítka",
+        "restore_tag": "Obnovenie štítka",
+        "merge_tag": "Zlúčenie štítka",
+        "repair": "Oprava štítkov"
+    },
+    "type_source": {
+        "code": "Kód",
+        "config": "Konfigurácia",
+        "default": "Predvolený typ"
+    },
+    "finding_severity": {
+        "error": "Chyba",
+        "warning": "Varovanie"
+    }
+}

@@ -1,0 +1,363 @@
+{
+    "tags": {
+        "columns": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false,
+                "default": null,
+                "auto_increment": true
+            },
+            {
+                "name": "type",
+                "type": "varchar",
+                "nullable": false,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "scope_type",
+                "type": "varchar",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "scope_id",
+                "type": "integer",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "scope_key",
+                "type": "varchar",
+                "nullable": false,
+                "default": "''",
+                "auto_increment": false
+            },
+            {
+                "name": "parent_id",
+                "type": "integer",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "path",
+                "type": "varchar",
+                "nullable": false,
+                "default": "'/'",
+                "auto_increment": false
+            },
+            {
+                "name": "depth",
+                "type": "integer",
+                "nullable": false,
+                "default": "'1'",
+                "auto_increment": false
+            },
+            {
+                "name": "position",
+                "type": "integer",
+                "nullable": false,
+                "default": "'0'",
+                "auto_increment": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "description",
+                "type": "text",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "slug",
+                "type": "text",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "color",
+                "type": "varchar",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "icon",
+                "type": "varchar",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "usage_count",
+                "type": "integer",
+                "nullable": false,
+                "default": "'0'",
+                "auto_increment": false
+            },
+            {
+                "name": "created_at",
+                "type": "datetime",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "updated_at",
+                "type": "datetime",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "deleted_at",
+                "type": "datetime",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            }
+        ],
+        "indexes": [
+            {
+                "name": "primary",
+                "columns": [
+                    "id"
+                ],
+                "unique": true,
+                "primary": true
+            },
+            {
+                "name": "tags_children_index",
+                "columns": [
+                    "type",
+                    "scope_key",
+                    "parent_id",
+                    "position"
+                ],
+                "unique": false,
+                "primary": false
+            },
+            {
+                "name": "tags_parent_id_index",
+                "columns": [
+                    "parent_id"
+                ],
+                "unique": false,
+                "primary": false
+            },
+            {
+                "name": "tags_path_index",
+                "columns": [
+                    "type",
+                    "scope_key",
+                    "path"
+                ],
+                "unique": false,
+                "primary": false
+            },
+            {
+                "name": "tags_scope_type_scope_id_index",
+                "columns": [
+                    "scope_type",
+                    "scope_id"
+                ],
+                "unique": false,
+                "primary": false
+            },
+            {
+                "name": "tags_slug_en_slug_unique",
+                "columns": [
+                    "type",
+                    "scope_key"
+                ],
+                "unique": true,
+                "primary": false
+            },
+            {
+                "name": "tags_slug_sk_slug_unique",
+                "columns": [
+                    "type",
+                    "scope_key"
+                ],
+                "unique": true,
+                "primary": false
+            },
+            {
+                "name": "tags_usage_index",
+                "columns": [
+                    "type",
+                    "scope_key",
+                    "usage_count"
+                ],
+                "unique": false,
+                "primary": false
+            }
+        ],
+        "foreign_keys": [
+            {
+                "columns": [
+                    "parent_id"
+                ],
+                "foreign_table": "tags",
+                "foreign_columns": [
+                    "id"
+                ],
+                "on_update": "no action",
+                "on_delete": "restrict"
+            }
+        ]
+    },
+    "taggables": {
+        "columns": [
+            {
+                "name": "tag_id",
+                "type": "integer",
+                "nullable": false,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "taggable_type",
+                "type": "varchar",
+                "nullable": false,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "taggable_id",
+                "type": "integer",
+                "nullable": false,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "type",
+                "type": "varchar",
+                "nullable": false,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "created_at",
+                "type": "datetime",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            }
+        ],
+        "indexes": [
+            {
+                "name": "taggables_taggable_type_taggable_id_index",
+                "columns": [
+                    "taggable_type",
+                    "taggable_id"
+                ],
+                "unique": false,
+                "primary": false
+            },
+            {
+                "name": "taggables_type_index",
+                "columns": [
+                    "taggable_type",
+                    "taggable_id",
+                    "type"
+                ],
+                "unique": false,
+                "primary": false
+            },
+            {
+                "name": "taggables_unique",
+                "columns": [
+                    "tag_id",
+                    "taggable_type",
+                    "taggable_id"
+                ],
+                "unique": true,
+                "primary": false
+            }
+        ],
+        "foreign_keys": [
+            {
+                "columns": [
+                    "tag_id"
+                ],
+                "foreign_table": "tags",
+                "foreign_columns": [
+                    "id"
+                ],
+                "on_update": "no action",
+                "on_delete": "cascade"
+            }
+        ]
+    },
+    "tag_locks": {
+        "columns": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false,
+                "default": null,
+                "auto_increment": true
+            },
+            {
+                "name": "type",
+                "type": "varchar",
+                "nullable": false,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "scope_key",
+                "type": "varchar",
+                "nullable": false,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "created_at",
+                "type": "datetime",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            },
+            {
+                "name": "updated_at",
+                "type": "datetime",
+                "nullable": true,
+                "default": null,
+                "auto_increment": false
+            }
+        ],
+        "indexes": [
+            {
+                "name": "primary",
+                "columns": [
+                    "id"
+                ],
+                "unique": true,
+                "primary": true
+            },
+            {
+                "name": "tag_locks_unique",
+                "columns": [
+                    "type",
+                    "scope_key"
+                ],
+                "unique": true,
+                "primary": false
+            }
+        ],
+        "foreign_keys": []
+    }
+}
