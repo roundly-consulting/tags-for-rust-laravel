@@ -281,3 +281,54 @@ async fn trees_build_from_one_query(app: Application) -> laravel::Result<()> {
     assert!(article.has_tag("bebop", Some("genre")).await?);
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn a_reparented_subtree_keeps_its_relative_depths(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let tags = tags().await?;
+    tags.define("genre", |rules| rules.hierarchical(None).single())?;
+    let genres = tags.tag_type("genre")?;
+    let music = genres.make("Music").create().await?;
+    let jazz = genres.make("Jazz").under(Some(&music)).create().await?;
+    let bebop = genres.make("Bebop").under(Some(&jazz)).create().await?;
+    let cool = genres.make("Cool").under(Some(&bebop)).create().await?;
+    // A trashed parent above live children: what a PHP plain delete leaves behind.
+    laravel::db::table("tags")
+        .filter(col("id").eq(music.id))
+        .update(laravel::db::values! { deleted_at: laravel::now().timestamp() })
+        .await?;
+    genres.delete(&jazz, TagChildren::Reparent).await?;
+    let bebop = common::fresh(&bebop).await?;
+    assert_eq!((bebop.path.as_str(), bebop.depth, bebop.parent_id), ("/", 1, None));
+    let cool = common::fresh(&cool).await?;
+    assert_eq!((cool.path.clone(), cool.depth), (format!("/{}/", bebop.id), 2));
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn with_descendants_skips_trashed_descendants(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let tree = tree().await?;
+    let article = common::article("Leftover").await?;
+    article.sync_tags(&tree.bebop, Some("genre")).await?;
+    tree.genres.delete(&tree.bebop, TagChildren::Refuse).await?;
+    // A leftover tagging on the trashed tag (the state `tags:repair` reports).
+    laravel::db::table("taggables")
+        .insert([laravel::db::values! {
+            tag_id: tree.bebop.id,
+            taggable_type: "Article",
+            taggable_id: article.id,
+            type: "genre",
+        }])
+        .await?;
+    let host = tags_for_rust_laravel::HostColumns::of::<common::Article>();
+    let filter = tags_for_rust_laravel::TagFilter::new(["music"])
+        .of_type("genre")
+        .with_descendants();
+    let found = common::Article::query()
+        .filter(tags_for_rust_laravel::scopes::any(&host, &filter).await?)
+        .count()
+        .await?;
+    assert_eq!(found, 0);
+    Ok(())
+}

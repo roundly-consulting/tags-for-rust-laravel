@@ -87,6 +87,7 @@ impl DeleteTag {
                     };
                     for mut kid in kids {
                         let old_prefix = path::subtree_prefix(&kid);
+                        let old_depth = kid.depth;
                         let position =
                             store::position(&kid.tag_type, &kid.scope_key, parent.as_ref(), None, Some(&kid)).await?;
                         let (parent_id, under, depth) = (
@@ -101,10 +102,13 @@ impl DeleteTag {
                             position: position,
                         })
                         .await?;
-                        store::rewrite_subtree(&kid, &old_prefix, -1, nested).await?;
+                        // The kid's own shift: `-1` under a live grandparent, more when that one
+                        // is trashed and the kid becomes a root.
+                        store::rewrite_subtree(&kid, &old_prefix, kid.depth - old_depth, nested).await?;
                     }
                 }
-                let mut deleted: Vec<Tag> = locked.into_iter().filter(|row| ids.contains(&row.id)).collect();
+                let wanted: std::collections::HashSet<&TagId> = ids.iter().collect();
+                let mut deleted: Vec<Tag> = locked.into_iter().filter(|row| wanted.contains(&row.id)).collect();
                 for row in &mut deleted {
                     soft_delete(row).await?;
                 }

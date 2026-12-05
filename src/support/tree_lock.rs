@@ -24,8 +24,7 @@ pub(crate) async fn lock(tag_type: &str, scope_key: &str) -> Result<(), TagsErro
     }
     let stamp = now();
     let row = values! { type: tag_type, scope_key: scope_key, created_at: stamp, updated_at: stamp };
-    let mysql = matches!(db::default_connection()?.driver(), Driver::MySql);
-    if mysql {
+    if upserts(db::default_connection()?.driver()) {
         db::table("tag_locks")
             .upsert([row], ["type", "scope_key"], ["type"])
             .await?;
@@ -37,6 +36,13 @@ pub(crate) async fn lock(tag_type: &str, scope_key: &str) -> Result<(), TagsErro
     } else {
         Err(TagsError::not_found())
     }
+}
+
+/// Whether the first lock row is written with an upsert: on MySQL and MariaDB, where `INSERT
+/// IGNORE` takes a shared lock that two first writers both upgrade into a deadlock (the PHP
+/// `LockedRow`).
+fn upserts(driver: Driver) -> bool {
+    matches!(driver, Driver::MySql | Driver::MariaDb)
 }
 
 /// Locks the tag rows `keys` (trashed included) in key order, in chunks, and returns them sorted
@@ -94,6 +100,15 @@ pub(crate) async fn subtree_keys(tag: &Tag) -> Result<Vec<TagId>, TagsError> {
     Ok(Tag::query().filter(descendants_of(tag)).pluck(Tag::id).await?)
 }
 
+/// The keys of every live row below `tag` (the PHP `TagScopes::keys`, soft-delete scoped).
+pub(crate) async fn live_subtree_keys(tag: &Tag) -> Result<Vec<TagId>, TagsError> {
+    Ok(Tag::query()
+        .filter(Tag::live())
+        .filter(descendants_of(tag))
+        .pluck(Tag::id)
+        .await?)
+}
+
 /// The live children of `tag`, by position then key, locked when nested.
 pub(crate) async fn children(tag: &Tag, nested: bool) -> Result<Vec<Tag>, TagsError> {
     let query = Tag::query()
@@ -113,4 +128,17 @@ pub(crate) async fn descendants(tag: &Tag, nested: bool) -> Result<Vec<Tag>, Tag
         .order_by(Tag::id);
     let query = if nested { query.lock_for_update() } else { query };
     Ok(query.get().await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mysql_and_mariadb_write_the_first_lock_row_with_an_upsert() {
+        assert!(upserts(Driver::MySql));
+        assert!(upserts(Driver::MariaDb));
+        assert!(!upserts(Driver::Postgres));
+        assert!(!upserts(Driver::Sqlite));
+    }
 }

@@ -271,7 +271,7 @@ async fn groups(filter: &TagFilter) -> Result<Vec<Vec<TagId>>, TagsError> {
                     .flatten()
                     .is_some_and(|found| found.hierarchical)
                 {
-                    keys.extend(tree_lock::subtree_keys(tag).await?);
+                    keys.extend(tree_lock::live_subtree_keys(tag).await?);
                 }
             }
             keys.sort_unstable();
