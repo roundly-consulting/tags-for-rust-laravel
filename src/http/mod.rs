@@ -258,10 +258,8 @@ impl<'r> Call<'r> {
             .hosts
             .scope(alias)
             .ok_or_else(|| TagsError::unknown_alias("scope"))?;
-        if !keys::is_bigint(key) {
-            return Err(TagsError::alias_missing("scope").into());
-        }
-        let id: i64 = key.parse().map_err(|_| TagsError::alias_missing("scope"))?;
+        let id = package_toolkit_for_rust_laravel::reference::parse_int_key(key)
+            .ok_or_else(|| TagsError::alias_missing("scope"))?;
         if !model.exists(id).await? {
             return Err(TagsError::alias_missing("scope").into());
         }
@@ -753,6 +751,7 @@ async fn popular_tags_call(request: &Request, name: &str) -> Outcome {
                 // PHP counts through the class's own query, so its global scopes apply: here the
                 // soft deletes (a host's other scopes can't, see the docs).
                 condition: Some(model.visible()),
+                soft_deletes: model.soft_deletes,
             })
         }
         None => None,

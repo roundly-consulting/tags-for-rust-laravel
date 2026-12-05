@@ -4,7 +4,6 @@
 use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 
 use crate::error::TagsError;
-use crate::keys;
 
 /// The scope key of global tags.
 pub const GLOBAL: &str = "";
@@ -12,13 +11,10 @@ pub const GLOBAL: &str = "";
 /// The longest scope key.
 pub const MAX_LENGTH: usize = 300;
 
-/// `key` as an integer: an integer key, or a string of digits that fits one (`"05"` reads 5).
+/// `key` as an integer: an integer key, or a string spelling one canonically (`"5"`; `"05"`,
+/// `"+5"` and `" 5"` are not integers).
 pub fn integer_key(key: &RefKey) -> Option<i64> {
-    match key {
-        RefKey::Int(id) => Some(*id),
-        RefKey::String(id) if keys::is_bigint(id) => id.parse().ok(),
-        RefKey::String(_) => None,
-    }
+    key.as_int()
 }
 
 /// The scope owner's columns: its morph name and integer key.
@@ -86,7 +82,11 @@ mod tests {
     fn scope_keys_match_php() {
         assert_eq!(of(None).unwrap(), "");
         assert_eq!(of(Some(&ModelRef::new("team", 5))).unwrap(), "team#5");
-        assert_eq!(of(Some(&ModelRef::new("team", "05"))).unwrap(), "team#5");
+        assert_eq!(of(Some(&ModelRef::new("team", "5"))).unwrap(), "team#5");
+        // Canonical keys only: one row never answers to many spellings.
+        for spelling in ["05", "+5", " 5"] {
+            assert!(of(Some(&ModelRef::new("team", spelling))).is_err(), "{spelling}");
+        }
         assert!(of(Some(&ModelRef::new("team", "abc"))).is_err());
         assert_eq!(from_columns(Some(""), Some(1)).unwrap(), "");
         assert!(from_columns(Some(&"x".repeat(400)), Some(1)).is_err());

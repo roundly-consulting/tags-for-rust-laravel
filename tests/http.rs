@@ -190,6 +190,11 @@ async fn a_forbidden_scope_answers_like_a_missing_one(app: Application) -> larav
     let missing = get(&app, &user, "/api/tags/label?scope=team:999999").await;
     assert_eq!(forbidden.0, 422);
     assert_eq!(forbidden, missing);
+    // Canonical keys only: `0<id>` and `+<id>` never name the team.
+    for spelling in [format!("0{acme}"), format!("%2B{acme}")] {
+        let padded = get(&app, &user, &format!("/api/tags/label?scope=team:{spelling}")).await;
+        assert_eq!(padded, missing, "{spelling}");
+    }
     Ok(())
 }
 
