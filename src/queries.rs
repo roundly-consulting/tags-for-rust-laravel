@@ -104,6 +104,9 @@ pub struct PopularOn {
     pub key: String,
     /// Only records matching this condition count (the PHP `$where`).
     pub condition: Option<Condition>,
+    /// Whether the table has a `deleted_at` column: with a condition, trashed rows don't count
+    /// (PHP runs `$where` through the model's own query, soft-delete scope included).
+    pub soft_deletes: bool,
 }
 
 impl PopularOn {
@@ -114,6 +117,7 @@ impl PopularOn {
             table: M::META.table.to_owned(),
             key: M::META.key.name().to_owned(),
             condition: None,
+            soft_deletes: M::META.columns.iter().any(|field| field.name == "deleted_at"),
         }
     }
 
@@ -179,12 +183,13 @@ fn on_taggables(on: &PopularOn) -> Condition {
     let morph = col("taggables.taggable_type").eq(on.morph.as_str());
     match &on.condition {
         Some(condition) => {
-            morph
-                & col("taggables.taggable_id").is_in(
-                    db::table(on.table.as_str())
-                        .select([format!("{}.{}", on.table, on.key)])
-                        .filter(condition.clone()),
-                )
+            let mut visible = db::table(on.table.as_str())
+                .select([format!("{}.{}", on.table, on.key)])
+                .filter(condition.clone());
+            if on.soft_deletes {
+                visible = visible.filter(col(format!("{}.deleted_at", on.table)).is_null());
+            }
+            morph & col("taggables.taggable_id").is_in(visible)
         }
         None => morph,
     }

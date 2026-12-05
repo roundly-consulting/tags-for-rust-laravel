@@ -131,6 +131,28 @@ async fn popular_orders_by_usage_or_by_live_records(app: Application) -> laravel
     let mut found = common::slugs(&tag.popular(None, Some(&listed)).await?);
     found.sort();
     assert_eq!(found, ["a", "b", "both", "c", "public"]);
+
+    // A filtered count goes through the model's own query, as PHP's `$taggable->newQuery()`:
+    // trashed records neither count nor make a tag appear.
+    let trashed = create!(Article {
+        title: "trashed",
+        listed: true
+    })
+    .await?;
+    trashed.attach_tags(["gone"], None).await?;
+    laravel::db::table("articles")
+        .filter(col("id").eq(trashed.id))
+        .update(laravel::db::values! { deleted_at: laravel::now().timestamp() })
+        .await?;
+    let mut found = common::slugs(&tag.popular(None, Some(&listed)).await?);
+    found.sort();
+    assert_eq!(found, ["a", "b", "both", "c", "public"]);
+    let counted = tag.popular_with_counts(None, &listed).await?;
+    assert!(
+        counted
+            .iter()
+            .all(|popular| popular.tag.slug_text().as_deref() != Some("gone"))
+    );
     Ok(())
 }
 
