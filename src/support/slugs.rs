@@ -47,3 +47,59 @@ pub(crate) fn claimed(name: &Translations, manual: &Translations) -> Vec<(String
     }
     slugs
 }
+
+/// The unique slug indexes of the tags table: one per supported locale over (`type`, `scope_key`,
+/// slug->locale), trashed rows included. The migration creates them; `tags:indexes` adds a later
+/// locale's.
+pub(crate) fn index_spec() -> sluggable_for_rust_laravel::SlugIndexSpec {
+    sluggable_for_rust_laravel::SlugIndexSpec {
+        table: "tags".to_owned(),
+        column: "slug".to_owned(),
+        storage: sluggable_for_rust_laravel::SlugStorage::LocaleMap,
+        scope: vec!["type".to_owned(), "scope_key".to_owned()],
+        include_trashed: true,
+        locales: names::locales(),
+        deleted_at: "deleted_at".to_owned(),
+        max_length: crate::config::TagsConfig::current().slug_max(),
+        connection: None,
+    }
+}
+
+/// Creates the slug indexes [`index_spec`] plans that are missing (all of them listed, none run,
+/// with `dry_run`): the names created and the statements, as `sluggable:indexes` reports them.
+pub(crate) async fn ensure_indexes(dry_run: bool) -> Result<(Vec<String>, Vec<String>, usize), crate::TagsError> {
+    let spec = index_spec();
+    let connection = laravel::db::default_connection()?;
+    let planned = sluggable_for_rust_laravel::plan(&spec, sluggable_for_rust_laravel::Engine::of(connection.driver()))
+        .map_err(laravel::Error::from)?;
+    let (mut created, mut statements, mut present) = (Vec::new(), Vec::new(), 0);
+    for index in planned {
+        if connection
+            .schema()
+            .has_index(spec.table.as_str(), index.name.as_str())
+            .await?
+        {
+            present += 1;
+            continue;
+        }
+        let mut wanted = index.statements;
+        // A MySQL generated column left by an earlier run is reused, not added twice.
+        if let Some(column) = &index.generated_column
+            && connection.schema().has_column(&spec.table, column).await?
+            && !wanted.is_empty()
+        {
+            wanted.remove(0);
+        }
+        if !dry_run {
+            for statement in &wanted {
+                connection
+                    .query(laravel::db::sqlx::AssertSqlSafe(statement.clone()))
+                    .unprepared()
+                    .await?;
+            }
+        }
+        created.push(index.name);
+        statements.extend(wanted);
+    }
+    Ok((created, statements, present))
+}

@@ -190,6 +190,27 @@ pub async fn doctor(
     Ok(u8::from(errors))
 }
 
+/// Create the unique slug indexes the supported locales need on the tags table (the PHP
+/// `sluggable:indexes` on the tag model; the tag model isn't a sluggable model here).
+#[command("tags:indexes")]
+pub async fn indexes(
+    /// Print the DDL, execute nothing
+    #[arg(long)]
+    dry_run: bool,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let (created, statements, present) = crate::support::slugs::ensure_indexes(dry_run).await?;
+    for statement in &statements {
+        console.line(format!("{statement};"));
+    }
+    console.info(format!(
+        "{} {} index(es), {present} already present.",
+        if dry_run { "Would create" } else { "Created" },
+        created.len(),
+    ));
+    Ok(0)
+}
+
 /// Repair tag paths, scope keys, usage counts and orphan taggings.
 #[command("tags:repair")]
 #[allow(clippy::fn_params_excessive_bools)] // One flag per PHP option.

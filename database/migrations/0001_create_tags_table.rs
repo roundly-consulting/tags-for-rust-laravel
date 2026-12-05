@@ -4,7 +4,7 @@
 
 use laravel::db::AnyTransaction;
 use laravel::db::sqlx::AssertSqlSafe;
-use sluggable_for_rust_laravel::{Engine, SlugIndexSpec, SlugStorage, plan};
+use sluggable_for_rust_laravel::{Engine, plan};
 
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
@@ -50,18 +50,8 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
         .await?;
 
     // One unique index per supported locale over (type, scope_key, slug->locale), trashed rows
-    // included. A later locale's index comes from `sluggable:indexes`.
-    let spec = SlugIndexSpec {
-        table: "tags".to_owned(),
-        column: "slug".to_owned(),
-        storage: SlugStorage::LocaleMap,
-        scope: vec!["type".to_owned(), "scope_key".to_owned()],
-        include_trashed: true,
-        locales: crate::names::locales(),
-        deleted_at: "deleted_at".to_owned(),
-        max_length: crate::config::TagsConfig::current().slug_max(),
-        connection: None,
-    };
+    // included. A later locale's index comes from `tags:indexes`.
+    let spec = crate::support::slugs::index_spec();
     let planned = plan(&spec, Engine::of(tx.driver())).map_err(laravel::Error::from)?;
     for index in planned {
         for statement in index.statements {

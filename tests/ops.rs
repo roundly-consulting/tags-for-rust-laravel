@@ -316,3 +316,25 @@ async fn the_types_command_lists_every_type(app: Application) -> laravel::Result
     let _ = create!(common::Note { body: "x" }).await?;
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn a_missing_slug_index_points_at_a_command_that_creates_it(app: Application) -> laravel::Result<()> {
+    let index = sluggable_for_rust_laravel::index_name("tags", "slug", Some("sk"));
+    let connection = laravel::db::default_connection()?;
+    let statement = if connection.driver() == laravel::db::Driver::MySql {
+        format!("DROP INDEX {index} ON tags")
+    } else {
+        format!("DROP INDEX {index}")
+    };
+    connection
+        .query(laravel::db::sqlx::AssertSqlSafe(statement))
+        .unprepared()
+        .await?;
+    let found = findings(&app, "").await;
+    assert!(messages(&found).contains("run tags:indexes"), "{}", messages(&found));
+    app.command("tags:indexes --dry-run").await.assert_successful();
+    assert!(messages(&findings(&app, "").await).contains("tags:indexes"));
+    app.command("tags:indexes").await.assert_successful();
+    assert!(!messages(&findings(&app, "").await).contains("slug index"));
+    Ok(())
+}

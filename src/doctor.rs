@@ -286,7 +286,7 @@ impl Doctor {
             if !connection.schema().has_index("tags", index.as_str()).await? {
                 findings.error(
                     "indexes",
-                    format!("No unique slug index for the locale [{locale}]: run sluggable:indexes on the tags table."),
+                    format!("No unique slug index for the locale [{locale}]: run tags:indexes."),
                 );
             }
         }
