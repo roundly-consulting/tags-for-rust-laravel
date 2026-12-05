@@ -69,7 +69,9 @@ pub struct TagsConfig {
     #[env("TAGS_TABLES_LOCKS", default = "tag_locks")]
     pub table_locks: String,
 
-    /// The type plain strings land in (`TAGS_DEFAULT_TYPE`); blank for none.
+    /// The type plain strings land in (`TAGS_DEFAULT_TYPE`, `tag` when unset). Laravel Rust reads
+    /// a blank variable as unset, so "no default type" (PHP's blank value) is an empty string set
+    /// in code: `config.section_mut::<TagsConfig>().default_type = String::new()`.
     #[env("TAGS_DEFAULT_TYPE", default = "tag")]
     pub default_type: String,
 

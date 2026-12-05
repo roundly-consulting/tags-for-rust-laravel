@@ -86,3 +86,32 @@ async fn errors_carry_a_code_and_a_translated_message(app: Application) -> larav
     assert_ne!(error.to_string(), "Unknown tag type [nope].");
     Ok(())
 }
+
+fn blank_default_type() -> Application {
+    common::create_with(&[("TAGS_DEFAULT_TYPE", "")])
+}
+
+#[laravel::test(app = blank_default_type)]
+#[allow(clippy::unused_async)]
+async fn a_blank_default_type_is_unset_so_tag_applies(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    // Laravel Rust reads a blank variable as unset; "no default type" is set in code.
+    assert_eq!(TagsConfig::current().default_type().as_deref(), Some("tag"));
+    let mut config = TagsConfig::current();
+    config.default_type = String::new();
+    assert_eq!(config.default_type(), None);
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn the_type_messages_name_the_rust_api(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let tags = tags().await?;
+    tags.define("genre", |rules| rules)?;
+    let error = tags.define("genre", |rules| rules).unwrap_err();
+    let shown = error.to_string();
+    assert!(!shown.contains("Tags::extend()"), "{shown}");
+    assert!(shown.contains("tags().extend()"), "{shown}");
+    assert!(shown.contains("TAGS_OVERRIDES"), "{shown}");
+    Ok(())
+}

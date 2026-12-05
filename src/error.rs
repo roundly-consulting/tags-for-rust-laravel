@@ -409,7 +409,13 @@ impl TagsError {
     pub(crate) fn already_defined(name: &str, first: &str, second: &str) -> Self {
         Self::TypeAlreadyDefined(Message::with(
             "messages.type_already_defined",
-            &[("type", name), ("first", first), ("second", second)],
+            &[
+                ("type", name),
+                ("first", first),
+                ("second", second),
+                ("extend", "tags().extend()"),
+                ("overrides", "TAGS_OVERRIDES"),
+            ],
         ))
     }
 

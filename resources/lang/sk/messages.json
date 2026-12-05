@@ -48,10 +48,10 @@
     "unknown_alias": "Neznámy alias pre :kind.",
     "unknown_alias_missing": "Odkaz na :kind nezodpovedá žiadnemu záznamu.",
     "unsaved_taggable": "Pred pridaním štítkov uložte :model.",
-    "type_already_defined": "Typ štítka [:type] je definovaný dvakrát: v :first a v :second. Typ iného balíka upravte cez Tags::extend() alebo tags.overrides.",
+    "type_already_defined": "Typ štítka [:type] je definovaný dvakrát: v :first a v :second. Typ iného balíka upravte cez :extend alebo :overrides.",
     "invalid_type": {
         "name": "Názov typu štítka tvoria malé písmená, číslice, - a _, s jednou voliteľnou predponou balíka, napríklad events:category.",
-        "frozen": "Typ štítka [:type] sa už používa: upravte ho cez Tags::extend() alebo tags.overrides.",
+        "frozen": "Typ štítka [:type] sa už používa: upravte ho cez :extend alebo :overrides.",
         "rule": "Typ štítka [:type] má neplatné pravidlo: :rule."
     },
     "config": {
