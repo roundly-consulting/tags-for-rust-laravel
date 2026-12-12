@@ -181,13 +181,15 @@ async fn split_by_scope_key(child: &Tag, parent_key: &str) -> Result<bool, TagsE
 
 /// The tags `options` covers, a chunk at a time by key.
 async fn chunk_after(options: &RepairOptions, after: Option<TagId>) -> Result<Vec<Tag>, TagsError> {
-    Ok(Tag::query()
+    let page = Tag::query()
         .filter(of_type(options))
         .filter(after.map(|key| Tag::id.gt(key)))
         .order_by(Tag::id)
         .limit(CHUNK)
         .get()
-        .await?)
+        .await?;
+    crate::keys::advanced(after, &page)?;
+    Ok(page)
 }
 
 async fn scope_keys(options: &RepairOptions) -> Result<u64, TagsError> {

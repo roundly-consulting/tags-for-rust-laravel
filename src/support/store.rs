@@ -322,6 +322,7 @@ pub(crate) async fn rewrite_subtree(
             .limit(200);
         let query = if nested { query.lock_for_update() } else { query };
         let page = query.get().await?;
+        crate::keys::advanced(after, &page)?;
         let Some(last) = page.last() else {
             break;
         };

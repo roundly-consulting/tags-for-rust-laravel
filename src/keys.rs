@@ -205,6 +205,18 @@ impl fmt::Display for TagKey {
     }
 }
 
+/// Fails when a page holds a tag key at or before the walk's cursor `after`: the next page would
+/// repeat this one forever. Laravel Rust binds a ULID upper case, so a table holding lower-case ULIDs
+/// (PHP's `HasUlids`) compares every row as greater than the cursor.
+pub(crate) fn advanced(after: Option<TagId>, page: &[crate::Tag]) -> laravel::Result<()> {
+    match after {
+        Some(after) if page.iter().any(|tag| tag.id <= after) => Err(laravel::Error::msg(format!(
+            "Paging [tags] stopped: the keys did not move past [{after}]. ULID keys must be stored upper case."
+        ))),
+        _ => Ok(()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
