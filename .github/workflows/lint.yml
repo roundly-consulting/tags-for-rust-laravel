@@ -48,6 +48,12 @@ jobs:
         working-directory: ${{ github.event.repository.name }}
         run: cargo clippy --workspace --all-targets --features "$FEATURES" -- -D warnings
 
+      - name: Clippy (UUID and ULID host keys)
+        working-directory: ${{ github.event.repository.name }}
+        run: |
+          cargo clippy --workspace --all-targets --features "$FEATURES,uuid-keys" -- -D warnings
+          cargo clippy --workspace --all-targets --features "$FEATURES,ulid-keys" -- -D warnings
+
       - name: Docs
         working-directory: ${{ github.event.repository.name }}
         env:
