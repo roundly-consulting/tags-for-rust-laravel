@@ -53,7 +53,7 @@ pub use filter::TagsFilter;
 pub use handle::{TagBuilder, TagEditor, TaggableTags, Tags, TypeTags};
 pub use hosts::{Taggable, TaggableRef};
 pub use http::TagsGate;
-pub use keys::{TagId, TagKey};
+pub use keys::{HostKey, TagId, TagKey, host_key_type, parse_host_key, primary_key_type};
 pub use manager::TagsManager;
 pub use models::{Tag, TagFactory, TagLock, TagLockFactory, Tagging};
 pub use names::{normalize as normalize_name, slugify};

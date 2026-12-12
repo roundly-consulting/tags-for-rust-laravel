@@ -17,7 +17,7 @@ use laravel::container::Registrar;
 use laravel::http::middleware::Throttle;
 use laravel::http::{Json, Middleware, Next, Request, Response};
 use laravel::routing::{Params, Router};
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
@@ -258,12 +258,11 @@ impl<'r> Call<'r> {
             .hosts
             .scope(alias)
             .ok_or_else(|| TagsError::unknown_alias("scope"))?;
-        let id = package_toolkit_for_rust_laravel::reference::parse_int_key(key)
-            .ok_or_else(|| TagsError::alias_missing("scope"))?;
+        let id = crate::keys::parse_host_text(key).ok_or_else(|| TagsError::alias_missing("scope"))?;
         if !model.exists(id).await? {
             return Err(TagsError::alias_missing("scope").into());
         }
-        let scope = ModelRef::new(model.morph.clone(), RefKey::Int(id));
+        let scope = ModelRef::new(model.morph.clone(), id);
         if !self.access.can_use_scope(&scope).await {
             return Err(TagsError::alias_missing("scope").into());
         }

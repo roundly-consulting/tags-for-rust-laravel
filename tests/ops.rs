@@ -1,5 +1,8 @@
 //! `tags:doctor`, `tags:repair` and `tags:types`.
 
+// Its host fixtures are integer-keyed: the `uuid-keys` / `ulid-keys` builds run `string_keys.rs`.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use laravel::db::{self, col, values};

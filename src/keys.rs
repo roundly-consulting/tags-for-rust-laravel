@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use package_toolkit_for_rust_laravel::reference::RefKey;
 use serde::{Deserialize, Serialize};
 
 #[cfg(all(feature = "ulid-ids", feature = "uuid-ids"))]
@@ -28,6 +29,79 @@ pub const fn primary_key_type() -> &'static str {
     } else {
         "bigint"
     }
+}
+
+#[cfg(all(feature = "ulid-keys", feature = "uuid-keys"))]
+compile_error!("enable one of the `ulid-keys` and `uuid-keys` features, not both");
+
+/// The key of a tagged record or a scope owner, as the `taggable_id` and `scope_id` columns store
+/// it: an integer, or a ULID / UUID with the `ulid-keys` / `uuid-keys` feature (`TAGS_KEY_TYPE`).
+#[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
+pub type HostKey = i64;
+/// The key of a tagged record or a scope owner (the `ulid-keys` feature).
+#[cfg(feature = "ulid-keys")]
+pub type HostKey = laravel::str::Ulid;
+/// The key of a tagged record or a scope owner (the `uuid-keys` feature).
+#[cfg(feature = "uuid-keys")]
+pub type HostKey = laravel::str::Uuid;
+
+/// The host key type this build stores (`bigint`, `ulid` or `uuid`): what `TAGS_KEY_TYPE` must
+/// say.
+pub const fn host_key_type() -> &'static str {
+    if cfg!(feature = "ulid-keys") {
+        "ulid"
+    } else if cfg!(feature = "uuid-keys") {
+        "uuid"
+    } else {
+        "bigint"
+    }
+}
+
+/// `key` as a host key, only in a canonical spelling, so one row never answers to many keys: an
+/// integer as `5` or `"5"` (never `"05"`, `"+5"`, `" 5"`); a UUID in its lowercase hyphenated
+/// form; a ULID in its 26 characters, all upper case (as `Ulid` prints it) or all lower case (as
+/// PHP's `HasUlids` stores it).
+pub fn parse_host_key(key: &RefKey) -> Option<HostKey> {
+    #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
+    {
+        key.as_int()
+    }
+    #[cfg(feature = "uuid-keys")]
+    {
+        match key {
+            RefKey::String(id) => id.parse::<HostKey>().ok().filter(|uuid| uuid.to_string() == *id),
+            RefKey::Int(_) => None,
+        }
+    }
+    #[cfg(feature = "ulid-keys")]
+    {
+        match key {
+            RefKey::String(id) if *id == id.to_ascii_uppercase() || *id == id.to_ascii_lowercase() => id
+                .parse::<HostKey>()
+                .ok()
+                .filter(|ulid| ulid.to_string().eq_ignore_ascii_case(id)),
+            _ => None,
+        }
+    }
+}
+
+/// A host key named in request text (the `scope` query's `alias:key`), canonical spellings only:
+/// an integer as `5` (never `05`), or a UUID / ULID as [`parse_host_key`] takes it.
+pub fn parse_host_text(key: &str) -> Option<HostKey> {
+    #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
+    {
+        package_toolkit_for_rust_laravel::reference::parse_int_key(key)
+    }
+    #[cfg(any(feature = "ulid-keys", feature = "uuid-keys"))]
+    {
+        parse_host_key(&RefKey::String(key.to_owned()))
+    }
+}
+
+/// A host key as PHP spells it in derived text (scope keys): the integer, or the UUID / ULID in
+/// lower case (PHP's models mint lower-case ULIDs), so both runtimes write the same scope key.
+pub fn host_text(id: HostKey) -> String {
+    id.to_string().to_ascii_lowercase()
 }
 
 /// Whether `key` is an unsigned decimal of at most 19 digits that fits a signed 64-bit integer

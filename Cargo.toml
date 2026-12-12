@@ -38,6 +38,10 @@ mysql = [
     "sluggable-for-rust-laravel/mysql",
     "query-builder-for-rust-laravel/mysql",
 ]
+## Tagged records and scope owners keyed by UUID (`TAGS_KEY_TYPE=uuid`) instead of an integer.
+uuid-keys = []
+## Tagged records and scope owners keyed by ULID (`TAGS_KEY_TYPE=ulid`) instead of an integer.
+ulid-keys = []
 ## The tags table's own key as a ULID (`TAGS_PRIMARY_KEY_TYPE=ulid`) instead of an integer.
 ulid-ids = []
 ## The tags table's own key as a version 7 UUID (`TAGS_PRIMARY_KEY_TYPE=uuid`).

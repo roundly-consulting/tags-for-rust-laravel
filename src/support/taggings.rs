@@ -115,9 +115,9 @@ pub(crate) async fn current_for_write(
 
 /// Locks host rows by morph name and key, morphs sorted, keys sorted, in chunks (the PHP
 /// `lockTaggables`). Morph names that name no registered model are skipped.
-pub(crate) async fn lock_taggables(records: &[(String, i64)]) -> Result<(), TagsError> {
+pub(crate) async fn lock_taggables(records: &[(String, crate::keys::HostKey)]) -> Result<(), TagsError> {
     let hosts = crate::tags().await?.registry().hosts();
-    let mut by_type: BTreeMap<&str, Vec<i64>> = BTreeMap::new();
+    let mut by_type: BTreeMap<&str, Vec<crate::keys::HostKey>> = BTreeMap::new();
     for (morph, key) in records {
         by_type.entry(morph.as_str()).or_default().push(*key);
     }
@@ -133,7 +133,7 @@ pub(crate) async fn lock_taggables(records: &[(String, i64)]) -> Result<(), Tags
                 .filter(col(model.key.as_str()).is_in(chunk.to_vec()))
                 .order_by(model.key.as_str())
                 .lock_for_update()
-                .pluck::<i64>(model.key.as_str())
+                .pluck::<crate::keys::HostKey>(model.key.as_str())
                 .await?;
         }
     }

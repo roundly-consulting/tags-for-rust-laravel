@@ -1,6 +1,9 @@
 //! The JSON API's guards: authentication, abilities, scopes, private types, throttles and
 //! resources without class names.
 
+// Its host fixtures are integer-keyed: the `uuid-keys` / `ulid-keys` builds run `string_keys.rs`.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use std::sync::{Arc, Mutex, PoisonError};

@@ -1,7 +1,7 @@
 use laravel::db::{Condition, col};
 use laravel::model::{Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 use translatable_for_rust_laravel::{TranslatableApi, Translations};
 
 use crate::error::{TagsError, framework};
@@ -31,7 +31,7 @@ pub struct Tag {
     /// The scope owner's morph name, for a scoped tag.
     pub scope_type: Option<String>,
     /// The scope owner's key, for a scoped tag.
-    pub scope_id: Option<i64>,
+    pub scope_id: Option<crate::keys::HostKey>,
     /// `{morph}#{id}` for a scoped tag, `''` for a global one: what the unique slug indexes bind.
     pub scope_key: String,
     /// The parent tag.
@@ -213,7 +213,7 @@ impl Tag {
     /// The scope owner of a scoped tag.
     pub fn scope(&self) -> Option<ModelRef> {
         match (&self.scope_type, self.scope_id) {
-            (Some(kind), Some(id)) if !kind.is_empty() => Some(ModelRef::new(kind.clone(), RefKey::Int(id))),
+            (Some(kind), Some(id)) if !kind.is_empty() => Some(ModelRef::new(kind.clone(), id)),
             _ => None,
         }
     }
@@ -372,14 +372,14 @@ impl TagFactory {
     pub fn within(self, scope: Option<&ModelRef>) -> Result<Self, TagsError> {
         let columns = match scope {
             Some(scope) => {
-                let id = scope_key::integer_key(&scope.id).ok_or_else(|| TagsError::key_type_mismatch(&scope.kind))?;
+                let id = scope_key::host_key(&scope.id).ok_or_else(|| TagsError::key_type_mismatch(&scope.kind))?;
                 Some((scope.kind.clone(), id))
             }
             None => None,
         };
         Ok(self.state(move |tag, _| match &columns {
             Some((kind, id)) => tag.scope_type(Some(kind.clone())).scope_id(Some(*id)),
-            None => tag.scope_type(None::<String>).scope_id(None::<i64>),
+            None => tag.scope_type(None::<String>).scope_id(None::<crate::keys::HostKey>),
         }))
     }
 

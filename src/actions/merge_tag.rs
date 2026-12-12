@@ -25,11 +25,11 @@ pub struct MergeTag {
 }
 
 /// The records tagged with `tag` (morph and key), unique, optionally locked.
-async fn tagged(tag: &Tag, locked: bool) -> Result<Vec<(String, i64)>, TagsError> {
+async fn tagged(tag: &Tag, locked: bool) -> Result<Vec<(String, crate::keys::HostKey)>, TagsError> {
     #[derive(db::FromRow)]
     struct Row {
         taggable_type: String,
-        taggable_id: i64,
+        taggable_id: crate::keys::HostKey,
     }
     let query = db::table("taggables")
         .select(["taggable_type", "taggable_id"])
@@ -38,7 +38,7 @@ async fn tagged(tag: &Tag, locked: bool) -> Result<Vec<(String, i64)>, TagsError
     let rows: Vec<Row> = query.get().await?;
     // Hashed: a popular tag has tens of thousands of taggings, checked while rows are locked.
     let mut seen = HashSet::with_capacity(rows.len());
-    let mut records: Vec<(String, i64)> = Vec::with_capacity(rows.len());
+    let mut records: Vec<(String, crate::keys::HostKey)> = Vec::with_capacity(rows.len());
     for row in rows {
         let record = (row.taggable_type, row.taggable_id);
         if seen.insert(record.clone()) {
@@ -124,16 +124,16 @@ impl MergeTag {
                     }
                 }
                 let moving = tagged(&source, true).await?;
-                let first: HashSet<&(String, i64)> = first.iter().collect();
-                let rest: Vec<(String, i64)> = moving
+                let first: HashSet<&(String, crate::keys::HostKey)> = first.iter().collect();
+                let rest: Vec<(String, crate::keys::HostKey)> = moving
                     .iter()
                     .filter(|record| !first.contains(record))
                     .cloned()
                     .collect();
                 taggings::lock_taggables(&rest).await?;
                 let carried = tagged(&target, true).await?;
-                let carried_set: HashSet<&(String, i64)> = carried.iter().collect();
-                let duplicates: Vec<&(String, i64)> =
+                let carried_set: HashSet<&(String, crate::keys::HostKey)> = carried.iter().collect();
+                let duplicates: Vec<&(String, crate::keys::HostKey)> =
                     moving.iter().filter(|record| carried_set.contains(record)).collect();
                 let mut deduplicated = 0;
                 let mut morphs: Vec<&str> = Vec::new();
@@ -143,7 +143,7 @@ impl MergeTag {
                     }
                 }
                 for morph in morphs {
-                    let keys: Vec<i64> = duplicates
+                    let keys: Vec<crate::keys::HostKey> = duplicates
                         .iter()
                         .filter(|(seen, _)| seen == morph)
                         .map(|(_, key)| *key)

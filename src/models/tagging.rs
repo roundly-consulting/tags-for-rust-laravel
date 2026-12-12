@@ -1,6 +1,6 @@
 use laravel::db;
 use laravel::time::Timestamp;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::keys::TagId;
 
@@ -13,7 +13,7 @@ pub struct Tagging {
     /// The record's morph name.
     pub taggable_type: String,
     /// The record's key.
-    pub taggable_id: i64,
+    pub taggable_id: crate::keys::HostKey,
     /// The tag's type, copied from the tag.
     #[db(rename = "type")]
     pub tag_type: String,
@@ -24,6 +24,6 @@ pub struct Tagging {
 impl Tagging {
     /// The tagged record.
     pub fn taggable(&self) -> ModelRef {
-        ModelRef::new(self.taggable_type.clone(), RefKey::Int(self.taggable_id))
+        ModelRef::new(self.taggable_type.clone(), self.taggable_id)
     }
 }

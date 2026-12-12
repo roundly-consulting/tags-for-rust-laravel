@@ -20,7 +20,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             // The owner of a scoped tag. scope_key mirrors it as one NOT NULL string ('' for a
             // global tag), so the unique slug indexes bind global tags too: NULLs never collide.
             table.string("scope_type").nullable();
+            // `TAGS_KEY_TYPE`: the `uuid-keys` / `ulid-keys` feature picks the scope key column.
+            #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
             table.big_integer("scope_id").unsigned().nullable();
+            #[cfg(feature = "uuid-keys")]
+            table.uuid("scope_id").nullable();
+            #[cfg(feature = "ulid-keys")]
+            table.ulid("scope_id").nullable();
             table.index(["scope_type", "scope_id"]);
             table.string("scope_key").length(300).default("");
             #[cfg(not(any(feature = "ulid-ids", feature = "uuid-ids")))]

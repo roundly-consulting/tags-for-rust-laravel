@@ -3,7 +3,7 @@
 //! `{id, type: alias}` through the toolkit's swappable reference renderer (role `tags.scope`).
 
 use laravel::time::Timestamp;
-use package_toolkit_for_rust_laravel::reference::{self, ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::{self, ModelRef};
 use serde::Serialize;
 use serde_json::{Value, json};
 use translatable_for_rust_laravel::Translations;
@@ -211,7 +211,7 @@ impl Render<'_, '_> {
         let Some(model) = self.hosts.scope_by_morph(&scope.kind) else {
             return Ok(None);
         };
-        let RefKey::Int(id) = scope.id else {
+        let Some(id) = crate::keys::parse_host_key(&scope.id) else {
             return Ok(None);
         };
         Ok(model.exists(id).await?.then_some(scope))

@@ -153,8 +153,8 @@ where
 pub struct TaggableRef {
     /// The morph name and key.
     pub reference: ModelRef,
-    /// The integer key.
-    pub id: i64,
+    /// The key ([`HostKey`](crate::keys::HostKey), `TAGS_KEY_TYPE`).
+    pub id: crate::keys::HostKey,
     /// The model's table.
     pub table: String,
     /// The model's key column.
@@ -172,7 +172,7 @@ impl TaggableRef {
     ///
     /// # Errors
     ///
-    /// [`TagsError::KeyTypeMismatch`] when the key isn't an integer (`TAGS_KEY_TYPE=bigint`).
+    /// [`TagsError::KeyTypeMismatch`] when the key isn't one `TAGS_KEY_TYPE` stores.
     pub fn of<M>(model: &M) -> Result<Self, TagsError>
     where
         M: Taggable,
@@ -180,9 +180,9 @@ impl TaggableRef {
     {
         let reference = ModelRef::of(model);
         let basename = M::META.name.to_owned();
-        let id = scope_key::integer_key(&reference.id).ok_or_else(|| TagsError::key_type_mismatch(&basename))?;
+        let id = scope_key::host_key(&reference.id).ok_or_else(|| TagsError::key_type_mismatch(&basename))?;
         Ok(Self {
-            reference: ModelRef::new(reference.kind, RefKey::Int(id)),
+            reference: ModelRef::new(reference.kind, id),
             id,
             table: M::META.table.to_owned(),
             key_column: M::META.key.name().to_owned(),
@@ -199,14 +199,15 @@ impl TaggableRef {
 
     /// Whether this record is `other` (same morph and key).
     pub fn is(&self, other: &ModelRef) -> bool {
-        self.reference.kind == other.kind && scope_key::integer_key(&other.id) == Some(self.id)
+        self.reference.kind == other.kind && scope_key::host_key(&other.id) == Some(self.id)
     }
 }
 
 type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
 /// Loads registered taggables by key.
-pub(crate) type Loader = Arc<dyn Fn(Vec<i64>) -> BoxFuture<laravel::Result<Vec<TaggableRef>>> + Send + Sync>;
+pub(crate) type Loader =
+    Arc<dyn Fn(Vec<crate::keys::HostKey>) -> BoxFuture<laravel::Result<Vec<TaggableRef>>> + Send + Sync>;
 
 /// A registered host model.
 #[derive(Clone)]
@@ -278,7 +279,7 @@ impl HostModel {
         M: Taggable,
         M::Key: Into<RefKey>,
     {
-        let loader: Loader = Arc::new(|keys: Vec<i64>| {
+        let loader: Loader = Arc::new(|keys: Vec<crate::keys::HostKey>| {
             Box::pin(async move {
                 let models = package_toolkit_for_rust_laravel::database::query::<M>()
                     .filter(col(format!("{}.{}", M::META.table, M::META.key.name())).is_in(keys))
@@ -304,7 +305,7 @@ impl HostModel {
     }
 
     /// Whether a visible row with `id` exists (PHP's `find()`, which applies `SoftDeletes`).
-    pub(crate) async fn exists(&self, id: i64) -> laravel::Result<bool> {
+    pub(crate) async fn exists(&self, id: crate::keys::HostKey) -> laravel::Result<bool> {
         db::table(self.table.as_str())
             .filter(col(format!("{}.{}", self.table, self.key)).eq(id))
             .filter(self.visible())

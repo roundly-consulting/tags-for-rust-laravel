@@ -10,7 +10,11 @@ use tags_for_rust_laravel::{TagsConfig, TagsError, tags};
 #[laravel::test]
 async fn invalid_settings_stop_the_app_naming_the_key() {
     for (key, value, named) in [
-        ("TAGS_KEY_TYPE", "uuid", "tags.key_type"),
+        (
+            "TAGS_KEY_TYPE",
+            if cfg!(feature = "uuid-keys") { "ulid" } else { "uuid" },
+            "tags.key_type",
+        ),
         ("TAGS_PRIMARY_KEY_TYPE", "int", "tags.primary_key_type"),
         (
             "TAGS_PRIMARY_KEY_TYPE",

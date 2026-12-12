@@ -1,6 +1,9 @@
 //! The validation rule, case for case the PHP twin's `tags_rule_*` tests. Messages keep
 //! `:attribute` for the host's validator to fill.
 
+// Its host fixtures are integer-keyed: the `uuid-keys` / `ulid-keys` builds run `string_keys.rs`.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use laravel::model::create;

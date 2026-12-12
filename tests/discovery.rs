@@ -1,5 +1,8 @@
 //! Suggest, popular, the query scopes, the query-builder filter and the validation rule.
 
+// Its host fixtures are integer-keyed: the `uuid-keys` / `ulid-keys` builds run `string_keys.rs`.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::{Article, Note};

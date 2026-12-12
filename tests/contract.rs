@@ -1,6 +1,9 @@
 //! The PHP twin's contract fixtures: the tables' SQLite schema and the JSON API's wire over a
 //! fixed scenario (catalog, tree, tagging, merge, errors). The fixtures come from bigint keys, as
 //! in the PHP twin, so the `ulid-ids` / `uuid-ids` builds skip them.
+
+// Its host fixtures are integer-keyed: the `uuid-keys` / `ulid-keys` builds run `string_keys.rs`.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
 #![cfg(not(any(feature = "ulid-ids", feature = "uuid-ids")))]
 
 mod common;

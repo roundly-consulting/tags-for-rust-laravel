@@ -25,6 +25,10 @@ All notable changes to `tags-for-rust-laravel` are documented in this file. The 
 - `Tag::of_type`, `within`, `global`, `roots`, `descendants_of` and `ordered`, the PHP scopes.
 - `popular_with_counts` (`PopularTag`), public HTTP resource structs, and `ModelRef`/`RefKey`
   re-exports.
+- UUID and ULID tagged records and scope owners, as in PHP: the `uuid-keys` / `ulid-keys`
+  feature types `taggable_id` and `scope_id` (`TAGS_KEY_TYPE`); `HostKey`, `host_key_type()` and
+  `parse_host_key()` name the build's type, the setting takes PHP's spellings, and the doctor's
+  key check compares models with it.
 
 ### Changed
 

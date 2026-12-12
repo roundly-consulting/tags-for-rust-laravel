@@ -1,5 +1,8 @@
 //! The model, factories, enums, data builders and handle reads that hosts call directly.
 
+// Its host fixtures are integer-keyed: the `uuid-keys` / `ulid-keys` builds run `string_keys.rs`.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use enums_for_rust_laravel::Helpers;

@@ -34,8 +34,18 @@ pub struct TagsConfig {
     #[env("TAGS_RUN_MIGRATIONS", default = true)]
     pub run_migrations: bool,
 
-    /// The key type of the taggable and scope columns (`TAGS_KEY_TYPE`): only `bigint`.
-    #[env("TAGS_KEY_TYPE", default = "bigint")]
+    /// The key type of the taggable and scope columns (`TAGS_KEY_TYPE`): `bigint`, `ulid` or
+    /// `uuid`. It must name the type the crate was built with (the `ulid-keys` / `uuid-keys`
+    /// features), which is the default.
+    #[cfg_attr(
+        not(any(feature = "ulid-keys", feature = "uuid-keys")),
+        env("TAGS_KEY_TYPE", default = "bigint")
+    )]
+    #[cfg_attr(feature = "ulid-keys", env("TAGS_KEY_TYPE", default = "ulid"))]
+    #[cfg_attr(
+        all(feature = "uuid-keys", not(feature = "ulid-keys")),
+        env("TAGS_KEY_TYPE", default = "uuid")
+    )]
     pub key_type: String,
 
     /// The tags table's own key type (`TAGS_PRIMARY_KEY_TYPE`): `bigint`, `ulid` or `uuid`. It
@@ -191,6 +201,21 @@ fn ranged(key: &str, value: i64, min: i64, max: i64) -> Result<(), ConfigError> 
     Ok(())
 }
 
+/// A key setting: PHP's spellings (`KeyType::fromConfig`, case-insensitive and trimmed) of the type
+/// this build stores.
+fn key_setting(key: &str, value: &str, stored: &str, features: &str) -> Result<(), ConfigError> {
+    let named = value.trim().to_ascii_lowercase();
+    ensure_one_of(key, &named, &["bigint", "ulid", "uuid"])?;
+    if named != stored {
+        return Err(ConfigError::invalid(
+            key,
+            value,
+            format!("expected {stored}, the type this build stores (enable the {features} feature for another)"),
+        ));
+    }
+    Ok(())
+}
+
 fn fixed_table(key: &str, value: &str, expected: &str) -> Result<(), ConfigError> {
     if !matches(&IDENTIFIER, value) {
         return Err(ConfigError::invalid(
@@ -263,7 +288,7 @@ impl TagsConfig {
     pub fn defaults() -> Self {
         Self {
             run_migrations: true,
-            key_type: "bigint".to_owned(),
+            key_type: keys::host_key_type().to_owned(),
             primary_key_type: keys::primary_key_type().to_owned(),
             string_keys: false,
             table_tags: "tags".to_owned(),
@@ -304,22 +329,18 @@ impl TagsConfig {
     ///
     /// The first invalid setting.
     pub fn validate(&self) -> Result<(), ConfigError> {
-        ensure_one_of("tags.key_type", &self.key_type, &["bigint"])?;
-        ensure_one_of(
+        key_setting(
+            "tags.key_type",
+            &self.key_type,
+            keys::host_key_type(),
+            "`ulid-keys` or `uuid-keys`",
+        )?;
+        key_setting(
             "tags.primary_key_type",
             &self.primary_key_type,
-            &["bigint", "ulid", "uuid"],
+            keys::primary_key_type(),
+            "`ulid-ids` or `uuid-ids`",
         )?;
-        if self.primary_key_type != keys::primary_key_type() {
-            return Err(ConfigError::invalid(
-                "tags.primary_key_type",
-                &self.primary_key_type,
-                format!(
-                    "expected {}, the type this build stores (enable the `ulid-ids` or `uuid-ids` feature for another)",
-                    keys::primary_key_type()
-                ),
-            ));
-        }
         fixed_table("tags.tables.tags", &self.table_tags, "tags")?;
         fixed_table("tags.tables.taggables", &self.table_taggables, "taggables")?;
         fixed_table("tags.tables.locks", &self.table_locks, "tag_locks")?;
@@ -468,6 +489,33 @@ mod tests {
         );
         assert!(alias_map("k", "Team:team").is_err());
         assert!(alias_map("k", "team").is_err());
+    }
+
+    #[test]
+    fn the_key_types_take_the_php_spellings_of_the_builds_types() {
+        for (stored, set) in [
+            (
+                keys::host_key_type(),
+                (|config: &mut TagsConfig, value: String| config.key_type = value) as fn(&mut TagsConfig, String),
+            ),
+            (keys::primary_key_type(), |config: &mut TagsConfig, value: String| {
+                config.primary_key_type = value;
+            }),
+        ] {
+            for spelling in [stored.to_owned(), stored.to_uppercase(), format!(" {stored} ")] {
+                let mut config = TagsConfig::defaults();
+                set(&mut config, spelling.clone());
+                assert!(config.validate().is_ok(), "{spelling}");
+            }
+            let other = if stored == "uuid" { "ulid" } else { "uuid" };
+            let mut config = TagsConfig::defaults();
+            set(&mut config, other.to_owned());
+            let error = config
+                .validate()
+                .err()
+                .map_or_else(String::new, |error| error.to_string());
+            assert!(error.contains("feature"), "{error}");
+        }
     }
 
     #[test]

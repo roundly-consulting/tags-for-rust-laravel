@@ -39,7 +39,12 @@ Your app adds the translatable, sluggable and query-builder providers before the
 `async_trait`, for your own `TagsGate`, is re-exported at the crate root. The
 crate's `sqlite`, `postgres` and `mysql` features are for its standalone builds, tests and
 docs.rs only: your app's own `laravel-rust` driver feature (`database-postgres`, `database-mysql`
-or `database-sqlite`) completes the build.
+or `database-sqlite`) completes the build. Tagged records and scope owners with UUID or ULID keys
+(`TAGS_KEY_TYPE`) take a key feature:
+
+```toml
+tags-for-rust-laravel = { version = "0.1", features = ["uuid-keys"] } # or "ulid-keys"
+```
 
 ## Usage
 

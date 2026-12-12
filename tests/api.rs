@@ -1,5 +1,8 @@
 //! The JSON API's behaviour, test for test the PHP twin's `ApiTest`.
 
+// Its host fixtures are integer-keyed: the `uuid-keys` / `ulid-keys` builds run `string_keys.rs`.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use laravel::testing::prelude::*;

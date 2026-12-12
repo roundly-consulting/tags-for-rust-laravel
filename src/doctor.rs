@@ -11,6 +11,7 @@ use crate::data::{DoctorFinding, RepairOptions};
 use crate::enums::FindingSeverity;
 use crate::error::TagsError;
 use crate::hosts::{HostModel, Hosts};
+use crate::keys;
 use crate::models::Tag;
 use crate::names;
 use crate::support::{scope_key, taggings};
@@ -58,7 +59,7 @@ struct GroupRow {
 #[derive(db::FromRow)]
 struct ScopedRow {
     taggable_type: String,
-    taggable_id: i64,
+    taggable_id: crate::keys::HostKey,
     scope_key: String,
     #[db(rename = "type")]
     tag_type: String,
@@ -324,12 +325,14 @@ impl Doctor {
                 continue;
             }
             seen.push(&model.morph);
-            if model.key_kind != "bigint" {
+            if model.key_kind != keys::host_key_type() {
                 findings.error(
                     "keys",
                     format!(
-                        "{} is keyed by {}, but tags.key_type is bigint.",
-                        model.basename, model.key_kind
+                        "{} is keyed by {}, but tags.key_type is {}.",
+                        model.basename,
+                        model.key_kind,
+                        keys::host_key_type()
                     ),
                 );
             }
@@ -347,7 +350,7 @@ impl Doctor {
 
     async fn scopes(registry: &TagTypeRegistry, hosts: &Hosts, findings: &mut Findings) -> Result<(), TagsError> {
         let mut outside = 0_u64;
-        let mut broken: Vec<(String, Vec<i64>)> = Vec::new();
+        let mut broken: Vec<(String, Vec<crate::keys::HostKey>)> = Vec::new();
         let mut offset = 0;
         loop {
             let rows: Vec<ScopedRow> = db::table("taggables")
@@ -397,7 +400,7 @@ impl Doctor {
     async fn outside_scope(
         registry: &TagTypeRegistry,
         hosts: &Hosts,
-        broken: &mut Vec<(String, Vec<i64>)>,
+        broken: &mut Vec<(String, Vec<crate::keys::HostKey>)>,
         rows: &[ScopedRow],
     ) -> Result<u64, TagsError> {
         let mut outside = 0;
@@ -413,7 +416,7 @@ impl Doctor {
                 continue;
             };
             let group: Vec<&ScopedRow> = rows.iter().filter(|row| row.taggable_type == morph).collect();
-            let mut ids: Vec<i64> = group.iter().map(|row| row.taggable_id).collect();
+            let mut ids: Vec<crate::keys::HostKey> = group.iter().map(|row| row.taggable_id).collect();
             ids.dedup();
             let models = loader(ids).await?;
             for row in group {
