@@ -92,7 +92,7 @@ impl AttachTags {
     ///
     /// # Errors
     ///
-    /// An unsaved record, unknown keys or names, a foreign scope, a deleted tag, a disallowed
+    /// An unregistered model, an unsaved record, unknown keys or names, a foreign scope, a deleted tag, a disallowed
     /// type or a type's limit.
     pub async fn execute(
         &self,
@@ -100,6 +100,7 @@ impl AttachTags {
         selection: &TagSelection,
         tag_type: Option<&str>,
     ) -> Result<TagChanges, TagsError> {
+        self.registry.ensure_taggable(taggable)?;
         if selection.is_empty() {
             return Ok(TagChanges::none(taggable.clone()));
         }

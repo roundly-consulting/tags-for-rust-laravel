@@ -24,7 +24,7 @@ impl SyncTags {
     ///
     /// # Errors
     ///
-    /// No type, an unsaved record, unknown keys or names, a foreign scope, a deleted tag, a
+    /// An unregistered model, no type, an unsaved record, unknown keys or names, a foreign scope, a deleted tag, a
     /// disallowed type or the type's limit.
     pub async fn execute(
         &self,
@@ -32,6 +32,7 @@ impl SyncTags {
         selection: &TagSelection,
         tag_type: Option<&str>,
     ) -> Result<TagChanges, TagsError> {
+        self.registry.ensure_taggable(taggable)?;
         let tag_type = match tag_type {
             Some(name) => self.registry.resolve(name)?,
             None => self.registry.default_type()?.ok_or_else(TagsError::type_required)?,

@@ -351,6 +351,31 @@ async fn an_unregistered_model_cannot_be_tagged(app: Application) -> laravel::Re
     Ok(())
 }
 
+#[laravel::test(app = without_notes)]
+async fn the_manager_refuses_an_unregistered_model(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let note = create!(Note { body: "Unregistered" }).await?;
+    let tags = tags().await?;
+    let unregistered = |result: Result<_, tags_for_rust_laravel::TagsError>| {
+        matches!(result, Err(tags_for_rust_laravel::TagsError::UnregisteredModel(_)))
+    };
+    assert!(unregistered(tags.attach(&note, ["Live"], Some("label")).await));
+    assert!(unregistered(tags.sync(&note, ["Live"], Some("label")).await));
+    assert!(unregistered(tags.detach(&note, ["Live"], Some("label")).await));
+    assert!(unregistered(tags.clear(&note, None).await));
+    let taggable = tags_for_rust_laravel::TaggableRef::of(&note)?;
+    assert!(unregistered(
+        tags.for_taggable(taggable.clone())
+            .attach(["Live"], Some("label"))
+            .await
+    ));
+    assert!(unregistered(
+        tags.for_taggable(taggable).sync(["Live"], Some("label")).await
+    ));
+    assert_eq!(db::table("taggables").count().await?, 0);
+    Ok(())
+}
+
 async fn failing_listener(
     _event: laravel::event::Event<tags_for_rust_laravel::events::TagCreated>,
 ) -> laravel::Result<()> {

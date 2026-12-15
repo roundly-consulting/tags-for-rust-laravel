@@ -134,11 +134,20 @@ impl Tags {
         self.for_registered(TaggableRef::of(model)?)
     }
 
+    /// `model`'s reference, refused when its model isn't registered.
+    fn registered<M>(&self, model: &M) -> Result<TaggableRef, TagsError>
+    where
+        M: Taggable,
+        M::Key: Into<RefKey>,
+    {
+        let taggable = TaggableRef::of(model)?;
+        self.registry().ensure_taggable(&taggable)?;
+        Ok(taggable)
+    }
+
     /// The handle on a registered record's tags.
     pub(crate) fn for_registered(&self, taggable: TaggableRef) -> Result<TaggableTags, TagsError> {
-        if self.registry().hosts().taggable_by_morph(taggable.morph()).is_none() {
-            return Err(TagsError::UnregisteredModel(taggable.model.clone()));
-        }
+        self.registry().ensure_taggable(&taggable)?;
         Ok(self.for_taggable(taggable))
     }
 
@@ -170,7 +179,7 @@ impl Tags {
         M: Taggable,
         M::Key: Into<RefKey>,
     {
-        self.api.attach(&TaggableRef::of(model)?, tags.into(), tag_type).await
+        self.api.attach(&self.registered(model)?, tags.into(), tag_type).await
     }
 
     /// Detaches tags from `model`.
@@ -188,7 +197,7 @@ impl Tags {
         M: Taggable,
         M::Key: Into<RefKey>,
     {
-        self.api.detach(&TaggableRef::of(model)?, tags.into(), tag_type).await
+        self.api.detach(&self.registered(model)?, tags.into(), tag_type).await
     }
 
     /// Replaces `model`'s tags of one type.
@@ -206,7 +215,7 @@ impl Tags {
         M: Taggable,
         M::Key: Into<RefKey>,
     {
-        self.api.sync(&TaggableRef::of(model)?, tags.into(), tag_type).await
+        self.api.sync(&self.registered(model)?, tags.into(), tag_type).await
     }
 
     /// Removes `model`'s tags, of one type or all.
@@ -219,7 +228,7 @@ impl Tags {
         M: Taggable,
         M::Key: Into<RefKey>,
     {
-        self.api.clear(&TaggableRef::of(model)?, tag_type).await
+        self.api.clear(&self.registered(model)?, tag_type).await
     }
 
     /// Removes every tagging of the deleted `model`.

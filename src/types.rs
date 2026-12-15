@@ -603,6 +603,15 @@ impl TagTypeRegistry {
         self.read().hosts.clone()
     }
 
+    /// Refuses a record whose model isn't registered with `TagsServiceProvider::taggable::<M>()`:
+    /// its hard deletes would leave taggings behind.
+    pub(crate) fn ensure_taggable(&self, taggable: &crate::hosts::TaggableRef) -> Result<(), TagsError> {
+        if self.read().hosts.taggable_by_morph(taggable.morph()).is_none() {
+            return Err(TagsError::UnregisteredModel(taggable.model.clone()));
+        }
+        Ok(())
+    }
+
     /// The built type `name`.
     ///
     /// # Errors

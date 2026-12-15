@@ -8,6 +8,8 @@ All notable changes to `tags-for-rust-laravel` are documented in this file. The 
 
 ### Fixed
 
+- `Tags::attach` / `detach` / `sync` / `clear`, `for_taggable` writes and the `AttachTags` /
+  `SyncTags` actions refuse a model not registered with `taggable::<M>()` (`UnregisteredModel`).
 - A reparented subtree (a delete with `TagChildren::Reparent` under a trashed grandparent) keeps
   its relative depths.
 - `with_descendants` and the scope subqueries skip trashed descendants; popular `on` a model and
