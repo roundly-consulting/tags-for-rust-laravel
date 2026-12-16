@@ -13,9 +13,10 @@ compile_error!("enable one of the `ulid-ids` and `uuid-ids` features, not both")
 /// `ulid-ids` / `uuid-ids` feature (`TAGS_PRIMARY_KEY_TYPE`).
 #[cfg(not(any(feature = "ulid-ids", feature = "uuid-ids")))]
 pub type TagId = i64;
-/// The tags table's own key (the `ulid-ids` feature).
+/// The tags table's own key (the `ulid-ids` feature): the toolkit's `LowerUlid`, bound, stored and
+/// printed lower case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-ids")]
-pub type TagId = laravel::str::Ulid;
+pub type TagId = package_toolkit_for_rust_laravel::ulid::LowerUlid;
 /// The tags table's own key (the `uuid-ids` feature).
 #[cfg(feature = "uuid-ids")]
 pub type TagId = laravel::str::Uuid;
@@ -38,9 +39,10 @@ compile_error!("enable one of the `ulid-keys` and `uuid-keys` features, not both
 /// it: an integer, or a ULID / UUID with the `ulid-keys` / `uuid-keys` feature (`TAGS_KEY_TYPE`).
 #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
 pub type HostKey = i64;
-/// The key of a tagged record or a scope owner (the `ulid-keys` feature).
+/// The key of a tagged record or a scope owner (the `ulid-keys` feature): the toolkit's
+/// `LowerUlid`, bound and stored lower case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-keys")]
-pub type HostKey = laravel::str::Ulid;
+pub type HostKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
 /// The key of a tagged record or a scope owner (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type HostKey = laravel::str::Uuid;
@@ -59,8 +61,8 @@ pub const fn host_key_type() -> &'static str {
 
 /// `key` as a host key, only in a canonical spelling, so one row never answers to many keys: an
 /// integer as `5` or `"5"` (never `"05"`, `"+5"`, `" 5"`); a UUID in its lowercase hyphenated
-/// form; a ULID in its 26 characters, all upper case (as `Ulid` prints it) or all lower case (as
-/// PHP's `HasUlids` stores it).
+/// form; a ULID in its 26 characters, all lower case (as PHP's `HasUlids` and `LowerUlid` store it)
+/// or all upper case.
 pub fn parse_host_key(key: &RefKey) -> Option<HostKey> {
     #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
     {
@@ -73,14 +75,12 @@ pub fn parse_host_key(key: &RefKey) -> Option<HostKey> {
             RefKey::Int(_) => None,
         }
     }
+    // `LowerUlid` reads all upper or all lower case and refuses mixed case.
     #[cfg(feature = "ulid-keys")]
     {
         match key {
-            RefKey::String(id) if *id == id.to_ascii_uppercase() || *id == id.to_ascii_lowercase() => id
-                .parse::<HostKey>()
-                .ok()
-                .filter(|ulid| ulid.to_string().eq_ignore_ascii_case(id)),
-            _ => None,
+            RefKey::String(id) => id.parse::<HostKey>().ok(),
+            RefKey::Int(_) => None,
         }
     }
 }
@@ -101,7 +101,7 @@ pub fn parse_host_text(key: &str) -> Option<HostKey> {
 /// A host key as PHP spells it in derived text (scope keys): the integer, or the UUID / ULID in
 /// lower case (PHP's models mint lower-case ULIDs), so both runtimes write the same scope key.
 pub fn host_text(id: HostKey) -> String {
-    id.to_string().to_ascii_lowercase()
+    id.to_string()
 }
 
 /// Whether `key` is an unsigned decimal of at most 19 digits that fits a signed 64-bit integer
@@ -146,13 +146,21 @@ pub fn is_tag_key(key: &str) -> bool {
     fits(key, primary_key_type())
 }
 
-/// `key` as a tag key, when it has the shape: leading zeros dropped, a UUID lowercased and a ULID
-/// uppercased, as the PHP `KeyShape::canonical` does.
+/// `key` as a tag key, when it has the shape: leading zeros dropped, a UUID and a ULID lowercased
+/// (PHP's `KeyShape::canonical` upper-cases a ULID for its in-memory maps only; the rows hold lower
+/// case). A ULID reads in any case, as PHP's `Str::isUlid` takes it.
 pub fn parse(key: &str) -> Option<TagId> {
     if !is_tag_key(key) {
         return None;
     }
-    key.parse().ok()
+    #[cfg(feature = "ulid-ids")]
+    {
+        key.parse::<laravel::str::Ulid>().ok().map(TagId::from)
+    }
+    #[cfg(not(feature = "ulid-ids"))]
+    {
+        key.parse().ok()
+    }
 }
 
 /// The canonical text of a key (the PHP `KeyShape::canonical`): the form paths and lookups use.
@@ -206,12 +214,13 @@ impl fmt::Display for TagKey {
 }
 
 /// Fails when a page holds a tag key at or before the walk's cursor `after`: the next page would
-/// repeat this one forever. Laravel Rust binds a ULID upper case, so a table holding lower-case ULIDs
-/// (PHP's `HasUlids`) compares every row as greater than the cursor.
+/// repeat this one forever. A ULID binds lower case (`LowerUlid`, as PHP's `HasUlids` stores it); a
+/// table that still mixes cases (rows an upper-case writer left) breaks byte-order paging, so the
+/// walk keeps this guard.
 pub(crate) fn advanced(after: Option<TagId>, page: &[crate::Tag]) -> laravel::Result<()> {
     match after {
         Some(after) if page.iter().any(|tag| tag.id <= after) => Err(laravel::Error::msg(format!(
-            "Paging [tags] stopped: the keys did not move past [{after}]. ULID keys must be stored upper case."
+            "Paging [tags] stopped: the keys did not move past [{after}]. ULID keys must be stored lower case."
         ))),
         _ => Ok(()),
     }

@@ -93,7 +93,7 @@ fn new_key() -> HostKey {
     }
     #[cfg(feature = "ulid-keys")]
     {
-        laravel::str::ulid()
+        laravel::str::ulid().into()
     }
 }
 
@@ -277,6 +277,35 @@ async fn scoped_tags_key_their_owner_as_php_does(app: Application) -> laravel::R
             label.within(Some(&respelled), false).make("Other").create().await,
             Err(TagsError::KeyTypeMismatch(_))
         ));
+    }
+    Ok(())
+}
+
+/// Q28: host ULIDs are bound and stored lower case, as PHP's `HasUlids` writes them.
+#[cfg(feature = "ulid-keys")]
+#[laravel::test(app = keyed)]
+async fn ulid_host_keys_are_stored_lower_case(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let tags = tags().await?;
+    tags.define("label", |rules| rules)?;
+    let acme = team("Acme").await?;
+    tags.tag_type("label")?
+        .within(Some(&team_ref(&acme)), true)
+        .make("Local")
+        .create()
+        .await?;
+    article("One", Some(&acme))
+        .await?
+        .attach_tags(["live"], Some("label"))
+        .await?;
+    let lower = |keys: &[String]| keys.iter().all(|key| *key == key.to_lowercase());
+    for (table, column) in [("taggables", "taggable_id"), ("tags", "scope_id"), ("articles", "id")] {
+        let keys: Vec<String> = db::table(table)
+            .filter(db::col(column).is_not_null())
+            .select([column])
+            .pluck(column)
+            .await?;
+        assert!(!keys.is_empty() && lower(&keys), "{table}.{column}: {keys:?}");
     }
     Ok(())
 }

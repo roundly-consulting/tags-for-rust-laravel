@@ -35,6 +35,11 @@ All notable changes to `tags-for-rust-laravel` are documented in this file. The 
 ### Changed
 
 - Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
+- ULIDs are the toolkit's `LowerUlid`: with `ulid-ids`, `TagId` (so `tags.id`, `parent_id`, `tag_id` and the
+  materialised `path`), and with `ulid-keys`, `HostKey` (`taggable_id`, `scope_id`) are bound and stored lower case,
+  as PHP's `HasUlids` writes them, so rows and paths the PHP twin wrote match on PostgreSQL and SQLite. A tag key
+  reads in any case; a host key in either single case, never mixed. Keyset walks keep their "did not move past"
+  guard; rows an earlier upper-case writer left need a one-time `lower(...)` update.
 - `TagFactory::within` returns a `Result` instead of panicking on a key that isn't an integer.
 
 ### Added
