@@ -44,6 +44,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.id();
             table.string("body").default("");
             table.timestamps();
+            table.timestamp("removed_at").nullable();
         })
         .await
 }

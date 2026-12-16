@@ -20,8 +20,8 @@ use query_builder_for_rust_laravel::QueryBuilderServiceProvider;
 use serde_json::Value;
 use sluggable_for_rust_laravel::SluggableServiceProvider;
 use tags_for_rust_laravel::{
-    HostColumns, HostKey, ModelRef, RefKey, Tag, TagChildren, TagFilter, TagType, Taggable, TaggableRef, Tagging,
-    TagsError, TagsGate, TagsServiceProvider, host_key_type, parse_host_key, scopes, tags,
+    HostColumns, HostKey, ModelRef, RefKey, SoftDeletable, Tag, TagChildren, TagFilter, TagType, Taggable, TaggableRef,
+    Tagging, TagsError, TagsGate, TagsServiceProvider, host_key_type, parse_host_key, scopes, tags,
 };
 use translatable_for_rust_laravel::TranslatableServiceProvider;
 
@@ -54,6 +54,10 @@ pub struct Team {
     pub deleted_at: Option<Timestamp>,
 }
 
+impl SoftDeletable for Team {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
+
 /// A taggable keyed by UUID or ULID, its tags scoped by its team.
 #[model(table = "articles", morph = "Article")]
 pub struct Article {
@@ -64,6 +68,10 @@ pub struct Article {
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
     pub deleted_at: Option<Timestamp>,
+}
+
+impl SoftDeletable for Article {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
 }
 
 impl Taggable for Article {

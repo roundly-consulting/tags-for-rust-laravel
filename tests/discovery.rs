@@ -156,6 +156,16 @@ async fn popular_orders_by_usage_or_by_live_records(app: Application) -> laravel
             .iter()
             .all(|popular| popular.tag.slug_text().as_deref() != Some("gone"))
     );
+
+    // Q25: the model says which column trashes it (`SoftDeletable::DELETED_AT`), whatever its name.
+    let removed = create!(Note { body: "removed" }).await?;
+    removed.attach_tags(["removed"], None).await?;
+    laravel::db::table("notes")
+        .filter(col("id").eq(removed.id))
+        .update(laravel::db::values! { removed_at: laravel::now().timestamp() })
+        .await?;
+    let notes = PopularOn::of::<Note>().filter(col("notes.body").is_not_null());
+    assert_eq!(common::slugs(&tag.popular(None, Some(&notes)).await?), ["d"]);
     Ok(())
 }
 

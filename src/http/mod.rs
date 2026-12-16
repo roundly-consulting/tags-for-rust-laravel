@@ -750,7 +750,7 @@ async fn popular_tags_call(request: &Request, name: &str) -> Outcome {
                 // PHP counts through the class's own query, so its global scopes apply: here the
                 // soft deletes (a host's other scopes can't, see the docs).
                 condition: Some(model.visible()),
-                soft_deletes: model.soft_deletes,
+                deleted_at: model.deleted_at,
             })
         }
         None => None,

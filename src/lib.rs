@@ -59,6 +59,9 @@ pub use models::{Tag, TagFactory, TagLock, TagLockFactory, Tagging};
 pub use names::{normalize as normalize_name, slugify};
 /// Re-exported for your own [`TagsGate`] (`#[async_trait] impl TagsGate for …`).
 pub use package_toolkit_for_rust_laravel::async_trait;
+/// The host-model soft-delete hook every [`Taggable`] and scope model implements
+/// (`impl SoftDeletable for Concert {}`).
+pub use package_toolkit_for_rust_laravel::database::SoftDeletable;
 /// The scope and taggable references (re-exported from the toolkit).
 pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 pub use provider::TagsServiceProvider;

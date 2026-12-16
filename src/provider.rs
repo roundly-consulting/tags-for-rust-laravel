@@ -86,9 +86,11 @@ impl TagsServiceProvider {
         self
     }
 
-    /// Registers the model `M` as a tag scope (a team, a workspace) under `alias`.
+    /// Registers the model `M` as a tag scope (a team, a workspace) under `alias`. Its
+    /// [`SoftDeletable`](crate::SoftDeletable) impl says whether a trashed owner is hidden from the
+    /// JSON API's `scope` parameter, as PHP's `SoftDeletes` scope hides it.
     #[must_use]
-    pub fn scope<M: laravel::model::Model>(mut self, alias: &str) -> Self {
+    pub fn scope<M: package_toolkit_for_rust_laravel::database::SoftDeletable>(mut self, alias: &str) -> Self {
         self.scopes.push(HostModel::scope::<M>(alias));
         self
     }

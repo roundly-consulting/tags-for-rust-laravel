@@ -104,20 +104,20 @@ pub struct PopularOn {
     pub key: String,
     /// Only records matching this condition count (the PHP `$where`).
     pub condition: Option<Condition>,
-    /// Whether the table has a `deleted_at` column: with a condition, trashed rows don't count
-    /// (PHP runs `$where` through the model's own query, soft-delete scope included).
-    pub soft_deletes: bool,
+    /// The model's soft-delete column (`SoftDeletable::DELETED_AT`): with a condition, trashed rows
+    /// don't count (PHP runs `$where` through the model's own query, soft-delete scope included).
+    pub deleted_at: Option<&'static str>,
 }
 
 impl PopularOn {
     /// Counts the records of the model `M` (the PHP `on: Article::class`).
-    pub fn of<M: laravel::model::Model>() -> Self {
+    pub fn of<M: package_toolkit_for_rust_laravel::database::SoftDeletable>() -> Self {
         Self {
             morph: M::META.morph.to_owned(),
             table: M::META.table.to_owned(),
             key: M::META.key.name().to_owned(),
             condition: None,
-            soft_deletes: M::META.columns.iter().any(|field| field.name == "deleted_at"),
+            deleted_at: M::DELETED_AT,
         }
     }
 
@@ -186,8 +186,8 @@ fn on_taggables(on: &PopularOn) -> Condition {
             let mut visible = db::table(on.table.as_str())
                 .select([format!("{}.{}", on.table, on.key)])
                 .filter(condition.clone());
-            if on.soft_deletes {
-                visible = visible.filter(col(format!("{}.deleted_at", on.table)).is_null());
+            if let Some(column) = on.deleted_at {
+                visible = visible.filter(col(format!("{}.{column}", on.table)).is_null());
             }
             morph & col("taggables.taggable_id").is_in(visible)
         }

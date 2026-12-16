@@ -8,7 +8,7 @@ mod common;
 use laravel::model::{create, model};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
-use tags_for_rust_laravel::{HostColumns, TagFilter, Taggable, scopes, tags};
+use tags_for_rust_laravel::{HostColumns, SoftDeletable, TagFilter, Taggable, scopes, tags};
 
 #[model(table = "concerts", morph = "Concert")]
 struct Concert {
@@ -20,6 +20,7 @@ struct Concert {
 }
 
 impl Taggable for Concert {}
+impl SoftDeletable for Concert {} // never soft-deleted; else DELETED_AT = Some("deleted_at")
 
 fn create() -> Application {
     common::configure_with(common::provider().taggable::<Concert>("concert"), &[]).create()

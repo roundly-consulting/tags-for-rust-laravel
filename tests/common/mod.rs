@@ -17,7 +17,7 @@ use package_toolkit_for_rust_laravel::async_trait;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 use query_builder_for_rust_laravel::QueryBuilderServiceProvider;
 use sluggable_for_rust_laravel::SluggableServiceProvider;
-use tags_for_rust_laravel::{TagType, Taggable, TagsGate, TagsServiceProvider};
+use tags_for_rust_laravel::{SoftDeletable, TagType, Taggable, TagsGate, TagsServiceProvider};
 use translatable_for_rust_laravel::TranslatableServiceProvider;
 
 laravel::db::migrations!(pub fn fixture_migrations = "tests/migrations");
@@ -50,6 +50,10 @@ pub struct Team {
     pub deleted_at: Option<Timestamp>,
 }
 
+impl SoftDeletable for Team {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
+
 #[model(table = "articles", morph = "Article")]
 pub struct Article {
     pub id: i64,
@@ -65,6 +69,10 @@ pub struct Article {
 
 impl Taggable for Article {}
 
+impl SoftDeletable for Article {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
+
 #[model(table = "articles", morph = "ScopedArticle")]
 pub struct ScopedArticle {
     pub id: i64,
@@ -76,6 +84,10 @@ pub struct ScopedArticle {
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
     pub deleted_at: Option<Timestamp>,
+}
+
+impl SoftDeletable for ScopedArticle {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
 }
 
 impl Taggable for ScopedArticle {
@@ -97,6 +109,10 @@ pub struct RestrictedArticle {
     pub deleted_at: Option<Timestamp>,
 }
 
+impl SoftDeletable for RestrictedArticle {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
+
 impl Taggable for RestrictedArticle {
     fn tag_types(&self) -> Option<Vec<String>> {
         Some(vec!["label".to_owned()])
@@ -110,9 +126,15 @@ pub struct Note {
     pub body: String,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
+    pub removed_at: Option<Timestamp>,
 }
 
 impl Taggable for Note {}
+
+// A soft-delete column of another name (PHP's `const DELETED_AT = 'removed_at'`).
+impl SoftDeletable for Note {
+    const DELETED_AT: Option<&'static str> = Some("removed_at");
+}
 
 /// The host's gates as an app defines them: admins manage; anyone may use a scope.
 pub struct AdminsManage;

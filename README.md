@@ -51,9 +51,10 @@ tags-for-rust-laravel = { version = "0.1", features = ["uuid-keys"] } # or "ulid
 Make a model taggable and register it with the provider:
 
 ```rust
-use tags_for_rust_laravel::{Taggable, TagsServiceProvider};
+use tags_for_rust_laravel::{SoftDeletable, Taggable, TagsServiceProvider};
 
 impl Taggable for Concert {}
+impl SoftDeletable for Concert {} // never soft-deleted; else DELETED_AT = Some("deleted_at")
 
 providers.add(TagsServiceProvider::new().taggable::<Concert>("concert"));
 ```

@@ -40,6 +40,12 @@ All notable changes to `tags-for-rust-laravel` are documented in this file. The 
   as PHP's `HasUlids` writes them, so rows and paths the PHP twin wrote match on PostgreSQL and SQLite. A tag key
   reads in any case; a host key in either single case, never mixed. Keyset walks keep their "did not move past"
   guard; rows an earlier upper-case writer left need a one-time `lower(...)` update.
+- **Breaking:** host models say whether they are soft-deleted through the toolkit's `SoftDeletable`
+  (re-exported) instead of the crate guessing from a `deleted_at` column. `Taggable` requires it, and so do
+  `TagsServiceProvider::scope::<M>()` and `PopularOn::of::<M>()`; `PopularOn::soft_deletes: bool` is now
+  `deleted_at: Option<&str>`. A soft-delete column of another name (`DELETED_AT = Some("removed_at")`) is
+  honoured, and a model with a `deleted_at` column that isn't soft-deleted is no longer filtered. Hosts add
+  `impl SoftDeletable for Article { const DELETED_AT: Option<&'static str> = Some("deleted_at"); }`, or `{}`.
 - `TagFactory::within` returns a `Result` instead of panicking on a key that isn't an integer.
 
 ### Added

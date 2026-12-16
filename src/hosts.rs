@@ -12,6 +12,7 @@ use std::sync::Arc;
 
 use laravel::db::{self, col};
 use laravel::model::Model;
+use package_toolkit_for_rust_laravel::database::SoftDeletable;
 use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 
 use crate::data::{TagChanges, TagSelection};
@@ -26,7 +27,12 @@ use crate::support::scope_key;
 /// `TagsServiceProvider::new().taggable::<Article>("article")`. The two hooks say which scope the
 /// record's new tags belong to and which types it accepts; every other method delegates to the
 /// [`TagsApi`](crate::TagsApi), so the fake sees each call.
-pub trait Taggable: Model + Clone + Send + Sync + 'static
+///
+/// The [`SoftDeletable`] supertrait (re-exported) says whether the model is soft-deleted:
+/// `impl SoftDeletable for Article { const DELETED_AT: Option<&'static str> = Some("deleted_at"); }`,
+/// or `impl SoftDeletable for Article {}` for a model that never is. Its trashed rows are hidden
+/// wherever PHP's `SoftDeletes` scope hides them.
+pub trait Taggable: Model + SoftDeletable + Clone + Send + Sync + 'static
 where
     Self::Key: Into<RefKey>,
 {
@@ -228,9 +234,9 @@ pub(crate) struct HostModel {
     pub key_kind: &'static str,
     /// The model's connection (`None`: the default).
     pub connection: Option<&'static str>,
-    /// Whether the model has a `deleted_at` column: its trashed rows are hidden, as PHP's
-    /// `SoftDeletes` global scope hides them.
-    pub soft_deletes: bool,
+    /// The model's soft-delete column ([`SoftDeletable::DELETED_AT`]): its trashed rows are
+    /// hidden, as PHP's `SoftDeletes` global scope hides them.
+    pub deleted_at: Option<&'static str>,
 }
 
 /// The key type's kind, as `tags.key_type` names it.
@@ -259,7 +265,7 @@ impl std::fmt::Debug for HostModel {
 impl HostModel {
     pub(crate) fn scope<M>(alias: &str) -> Self
     where
-        M: Model,
+        M: SoftDeletable,
     {
         Self {
             alias: alias.to_owned(),
@@ -270,7 +276,7 @@ impl HostModel {
             loader: None,
             key_kind: key_kind::<M::Key>(),
             connection: M::META.connection,
-            soft_deletes: M::META.columns.iter().any(|field| field.name == "deleted_at"),
+            deleted_at: M::DELETED_AT,
         }
     }
 
@@ -297,10 +303,9 @@ impl HostModel {
     /// The rows the host can see: not trashed, when the model soft deletes (the part of PHP's
     /// global scopes Laravel Rust can know; a host's own scopes, such as tenancy, can't apply).
     pub(crate) fn visible(&self) -> db::Condition {
-        if self.soft_deletes {
-            col(format!("{}.deleted_at", self.table)).is_null()
-        } else {
-            db::all(Vec::<db::Condition>::new())
+        match self.deleted_at {
+            Some(column) => col(format!("{}.{column}", self.table)).is_null(),
+            None => db::all(Vec::<db::Condition>::new()),
         }
     }
 
