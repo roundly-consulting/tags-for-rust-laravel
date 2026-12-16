@@ -34,6 +34,7 @@ All notable changes to `tags-for-rust-laravel` are documented in this file. The 
 
 ### Changed
 
+- Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
 - `TagFactory::within` returns a `Result` instead of panicking on a key that isn't an integer.
 
 ### Added

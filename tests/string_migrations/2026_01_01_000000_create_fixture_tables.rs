@@ -1,9 +1,9 @@
 //! Host tables keyed by UUID or ULID for `string_keys.rs`: users (integer, the API's actors),
 //! teams (a scope) and articles (taggable, soft deletes, scoped by their team).
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("users", |table| {
             table.id();

@@ -330,7 +330,7 @@ async fn a_missing_slug_index_points_at_a_command_that_creates_it(app: Applicati
         format!("DROP INDEX {index}")
     };
     connection
-        .query(laravel::db::sqlx::AssertSqlSafe(statement))
+        .query(laravel::db::AssertSqlSafe(statement))
         .unprepared()
         .await?;
     let found = findings(&app, "").await;

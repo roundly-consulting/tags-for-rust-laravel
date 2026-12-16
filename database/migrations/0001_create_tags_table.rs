@@ -2,11 +2,11 @@
 //! names, descriptions and slugs. One unique index per supported locale binds a slug within its
 //! type and scope, trashed rows included.
 
-use laravel::db::AnyTransaction;
-use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::Transaction;
+use laravel::db::AssertSqlSafe;
 use sluggable_for_rust_laravel::{Engine, plan};
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("tags", |table| {
             // The table's own key (`TAGS_PRIMARY_KEY_TYPE`), chosen by the crate features.

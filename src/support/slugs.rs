@@ -93,7 +93,7 @@ pub(crate) async fn ensure_indexes(dry_run: bool) -> Result<(Vec<String>, Vec<St
         if !dry_run {
             for statement in &wanted {
                 connection
-                    .query(laravel::db::sqlx::AssertSqlSafe(statement.clone()))
+                    .query(laravel::db::AssertSqlSafe(statement.clone()))
                     .unprepared()
                     .await?;
             }
