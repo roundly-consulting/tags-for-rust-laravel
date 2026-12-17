@@ -281,22 +281,27 @@ impl TagsRule {
 
 /// The request input as JSON.
 fn to_json(value: &InputValue) -> Value {
-    match value {
-        InputValue::Bool(flag) => Value::Bool(*flag),
-        InputValue::Number(number) => number
+    if let Some(flag) = value.as_bool() {
+        Value::Bool(flag)
+    } else if let Some(number) = value.as_number() {
+        number
             .as_i64()
             .map(Value::from)
             .or_else(|| number.as_f64().map(Value::from))
-            .unwrap_or(Value::Null),
-        InputValue::String(text) => Value::String(text.clone()),
-        InputValue::Array(items) => Value::Array(items.iter().map(to_json).collect()),
-        InputValue::Object(object) => Value::Object(
+            .unwrap_or(Value::Null)
+    } else if let Some(text) = value.as_str() {
+        Value::String(text.to_owned())
+    } else if let Some(items) = value.as_array() {
+        Value::Array(items.iter().map(to_json).collect())
+    } else if let Some(object) = value.as_object() {
+        Value::Object(
             object
                 .iter()
                 .map(|(key, value)| (key.clone(), to_json(value)))
                 .collect(),
-        ),
-        _ => Value::Null,
+        )
+    } else {
+        Value::Null
     }
 }
 

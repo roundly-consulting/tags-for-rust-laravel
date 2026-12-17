@@ -529,7 +529,7 @@ struct HeaderKeys;
 impl laravel::auth::RequestGuard for HeaderKeys {
     type User = common::User;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<common::User>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<common::User>> {
         let Some(id) = request.header("x-user").and_then(|id| id.parse::<i64>().ok()) else {
             return Ok(None);
         };

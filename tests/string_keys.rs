@@ -101,7 +101,7 @@ fn new_key() -> HostKey {
     }
     #[cfg(feature = "ulid-keys")]
     {
-        laravel::str::ulid().into()
+        laravel::str::ulid()
     }
 }
 

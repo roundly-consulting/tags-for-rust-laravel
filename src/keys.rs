@@ -13,10 +13,10 @@ compile_error!("enable one of the `ulid-ids` and `uuid-ids` features, not both")
 /// `ulid-ids` / `uuid-ids` feature (`TAGS_PRIMARY_KEY_TYPE`).
 #[cfg(not(any(feature = "ulid-ids", feature = "uuid-ids")))]
 pub type TagId = i64;
-/// The tags table's own key (the `ulid-ids` feature): the toolkit's `LowerUlid`, bound, stored and
+/// The tags table's own key (the `ulid-ids` feature): `laravel::str::Ulid`, bound, stored and
 /// printed lower case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-ids")]
-pub type TagId = package_toolkit_for_rust_laravel::ulid::LowerUlid;
+pub type TagId = laravel::str::Ulid;
 /// The tags table's own key (the `uuid-ids` feature).
 #[cfg(feature = "uuid-ids")]
 pub type TagId = laravel::str::Uuid;
@@ -39,10 +39,10 @@ compile_error!("enable one of the `ulid-keys` and `uuid-keys` features, not both
 /// it: an integer, or a ULID / UUID with the `ulid-keys` / `uuid-keys` feature (`TAGS_KEY_TYPE`).
 #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
 pub type HostKey = i64;
-/// The key of a tagged record or a scope owner (the `ulid-keys` feature): the toolkit's
-/// `LowerUlid`, bound and stored lower case as PHP's `HasUlids` writes it.
+/// The key of a tagged record or a scope owner (the `ulid-keys` feature): `laravel::str::Ulid`,
+/// bound and stored lower case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-keys")]
-pub type HostKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
+pub type HostKey = laravel::str::Ulid;
 /// The key of a tagged record or a scope owner (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type HostKey = laravel::str::Uuid;
@@ -61,7 +61,7 @@ pub const fn host_key_type() -> &'static str {
 
 /// `key` as a host key, only in a canonical spelling, so one row never answers to many keys: an
 /// integer as `5` or `"5"` (never `"05"`, `"+5"`, `" 5"`); a UUID in its lowercase hyphenated
-/// form; a ULID in its 26 characters, all lower case (as PHP's `HasUlids` and `LowerUlid` store it)
+/// form; a ULID in its 26 characters, all lower case (as PHP's `HasUlids` stores it)
 /// or all upper case.
 pub fn parse_host_key(key: &RefKey) -> Option<HostKey> {
     #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
@@ -75,11 +75,11 @@ pub fn parse_host_key(key: &RefKey) -> Option<HostKey> {
             RefKey::Int(_) => None,
         }
     }
-    // `LowerUlid` reads all upper or all lower case and refuses mixed case.
+    // All upper or all lower case; `Ulid`'s own parser would also take mixed case.
     #[cfg(feature = "ulid-keys")]
     {
         match key {
-            RefKey::String(id) => id.parse::<HostKey>().ok(),
+            RefKey::String(id) => package_toolkit_for_rust_laravel::ulid::parse_one_case(id),
             RefKey::Int(_) => None,
         }
     }
@@ -155,7 +155,7 @@ pub fn parse(key: &str) -> Option<TagId> {
     }
     #[cfg(feature = "ulid-ids")]
     {
-        key.parse::<laravel::str::Ulid>().ok().map(TagId::from)
+        key.parse::<TagId>().ok()
     }
     #[cfg(not(feature = "ulid-ids"))]
     {
@@ -214,7 +214,7 @@ impl fmt::Display for TagKey {
 }
 
 /// Fails when a page holds a tag key at or before the walk's cursor `after`: the next page would
-/// repeat this one forever. A ULID binds lower case (`LowerUlid`, as PHP's `HasUlids` stores it); a
+/// repeat this one forever. A ULID binds lower case (`laravel::str::Ulid`, as PHP's `HasUlids` stores it); a
 /// table that still mixes cases (rows an upper-case writer left) breaks byte-order paging, so the
 /// walk keeps this guard.
 pub(crate) fn advanced(after: Option<TagId>, page: &[crate::Tag]) -> laravel::Result<()> {
@@ -262,5 +262,17 @@ mod tests {
         assert!(TagKey::of("x").canonical() == "x" && !TagKey::of("x").is_well_formed());
         assert_eq!(TagKey::many([1, 2]).len(), 2);
         assert_eq!(text(&3), "3");
+    }
+
+    /// A host ULID reads all upper or all lower case; a mixed-case spelling names no row.
+    #[cfg(feature = "ulid-keys")]
+    #[test]
+    fn host_ulids_refuse_mixed_case() {
+        let lower = "01arz3ndektsv4rrffq69g5fav";
+        let key = |text: &str| parse_host_key(&RefKey::String(text.to_owned()));
+        assert_eq!(key(lower).map(|id| id.to_string()).as_deref(), Some(lower));
+        assert_eq!(key(&lower.to_uppercase()), key(lower));
+        assert_eq!(key("01Arz3NDEKTSV4RRFFQ69G5FAV"), None);
+        assert_eq!(parse_host_text("01arz3ndektsv4rrffq69G5FAV"), None);
     }
 }

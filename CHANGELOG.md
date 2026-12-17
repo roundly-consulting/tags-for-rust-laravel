@@ -4,6 +4,16 @@ All notable changes to `tags-for-rust-laravel` are documented in this file. The 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- Builds on Laravel Rust 0.4 (`laravel-rust = "0.4"`) and the 0.2 line of package-toolkit, enums,
+  translatable, sluggable and query-builder.
+- **Breaking:** with `ulid-ids` / `ulid-keys`, `TagId` and `HostKey` are `laravel::str::Ulid` (lower case
+  on bind, store, display and serde) instead of the toolkit's removed `LowerUlid`. Host keys still read
+  in one case only (mixed case is refused, now pinned); tag keys still read in any case.
+
 ## 0.1.0 - 2026-12-16
 
 ### Fixed

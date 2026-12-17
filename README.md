@@ -26,7 +26,7 @@ tags, merges, autocomplete and a JSON API. The Rust twin of
 
 ## Installation
 
-Requires Rust 1.99 and Laravel Rust 0.3.
+Requires Rust 1.99 and Laravel Rust 0.4.
 
 ```bash
 cargo add tags-for-rust-laravel
